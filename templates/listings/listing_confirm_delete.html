@@ -1,0 +1,41 @@
+{% extends "app_base.html" %}
+
+{% block title %}Delete listing · Tagapudo{% endblock %}
+
+{% block content %}
+
+<header class="page-head">
+    <h1>Delete harvest listing</h1>
+</header>
+
+<section class="card" style="max-width:600px">
+
+    <h2>Delete {{ object.crop_name }}?</h2>
+
+    <p>
+        Are you sure you want to delete this harvest listing?
+        This action cannot be undone.
+    </p>
+
+    <form method="post">
+
+        {% csrf_token %}
+
+        <div class="form-actions">
+
+            <button class="btn" type="submit">
+                Confirm deletion
+            </button>
+
+            <a class="btn ghost"
+               href="{% url 'listings:listing_list' %}">
+                Cancel
+            </a>
+
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}
