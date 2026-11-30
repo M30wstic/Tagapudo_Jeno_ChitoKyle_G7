@@ -19,7 +19,7 @@
     <dt>Email</dt><dd>{{ user.email }}</dd>
     <dt>Contact number</dt><dd>{{ user.phone|default:"Not set" }}</dd>
     <dt>Address</dt><dd>{{ user.address|default:"Not set" }}</dd>
-    <dt>Farm / cooperative / business</dt><dd>{{ user.organization|default:"Not set" }}</dd>
+    <dt>Cooperative / Business</dt><dd>{{ user.organization|default:"Not set" }}</dd>
     <dt>Member since</dt><dd>{{ user.date_joined|date:"F d, Y" }}</dd>
   </dl>
   <div class="form-actions"><a class="btn" href="{% url 'profile_edit' %}">Edit profile</a></div>
