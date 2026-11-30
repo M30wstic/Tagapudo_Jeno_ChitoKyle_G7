@@ -16,5 +16,27 @@
     <li><strong>Accept and dispatch</strong><span>Pick the winning bid and send the lot out while it is fresh.</span></li>
   </ol>
 </section>
-<section class="card"><h2>Lots and bids</h2><p>Lot creation and bid management open in the next phase of Tagapudo.</p></section>
+
+<section class="card">
+    <h2>Harvest listing management</h2>
+
+    <p>
+        Create and manage your upcoming harvest listings
+        before they become available for bidding.
+    </p>
+
+    <div class="form-actions">
+
+        <a class="btn"
+           href="{% url 'listings:listing_create' %}">
+            Create harvest listing
+        </a>
+
+        <a class="btn ghost"
+           href="{% url 'listings:listing_list' %}">
+            View my listings
+        </a>
+
+    </div>
+</section>
 {% endblock %}

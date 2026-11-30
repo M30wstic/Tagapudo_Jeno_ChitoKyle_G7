@@ -11,10 +11,23 @@
       <a href="{% url 'dashboard' %}"
          {% if "dashboard" in request.resolver_match.url_name %}class="active" aria-current="page"{% endif %}>Dashboard</a>
   
+      
       {% if user.role == "COOPERATIVE" %}
-          <span class="soon">Member harvests <em>Soon</em></span>
-          <span class="soon">Lots open for bidding <em>Soon</em></span>
-          <span class="soon">Incoming bids <em>Soon</em></span>
+
+          <a href="{% url 'listings:listing_list' %}"
+            {% if request.resolver_match.namespace == "listings" %}
+                class="active" aria-current="page"
+            {% endif %}>
+              My harvest listings
+          </a>
+
+          <span class="soon">
+              Incoming bids <em>Soon</em>
+          </span>
+
+          <span class="soon">
+              Forward contracts <em>Soon</em>
+          </span>
 
       {% elif user.role == "BUYER" %}
           <span class="soon">Browse fresh lots <em>Soon</em></span>

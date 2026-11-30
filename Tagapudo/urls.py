@@ -9,6 +9,7 @@ urlpatterns = [
     path("accounts/", include("accounts.urls")),
     path("accounts/", include("django.contrib.auth.urls")),
     path("dashboard/", include("dashboard.urls")),
+    path("listings/", include("listings.urls")),
     path("", RedirectView.as_view(pattern_name="dashboard")),
 ]
 
