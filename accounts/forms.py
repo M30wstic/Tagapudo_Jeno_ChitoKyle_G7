@@ -36,6 +36,7 @@ class CustomUserCreationForm(UserCreationForm):
         return email
 
 
+
 class ProfileForm(forms.ModelForm):
     class Meta:
         model = CustomUser
@@ -44,12 +45,33 @@ class ProfileForm(forms.ModelForm):
             "last_name",
             "email",
             "phone",
-            "organization"
+            "organization",
+            "address",
+            "credential_number",
+            "profile_photo",
         )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
         self.fields["phone"].label = "Contact number"
+        self.fields["first_name"].required = True
+        self.fields["last_name"].required = True
+        self.fields["phone"].required = True
+
+        if self.instance.role == CustomUser.Role.COOPERATIVE:
+            self.fields["organization"].label = "Cooperative name"
+            self.fields["address"].label = "Cooperative address"
+            self.fields["credential_number"].label = (
+                "CDA registration number (optional)"
+            )
+
+        elif self.instance.role == CustomUser.Role.BUYER:
+            self.fields["organization"].label = "Business name"
+            self.fields["address"].label = "Business address"
+            self.fields["credential_number"].label = (
+                "DTI / SEC registration number (optional)"
+            )
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
@@ -62,3 +84,4 @@ class ProfileForm(forms.ModelForm):
             )
 
         return email
+

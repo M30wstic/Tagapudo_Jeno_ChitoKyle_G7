@@ -16,10 +16,12 @@ class CustomUser(AbstractUser):
     phone = models.CharField(max_length=20, blank=True)
     address = models.CharField(max_length=200, blank=True)
     organization = models.CharField(max_length=150, blank=True)
+    credential_number = models.CharField(max_length=100, blank=True)
     profile_photo = models.ImageField(
         upload_to="profiles/",
         blank=True
     )
+    
 
     def save(self, *args, **kwargs):
         self.email = self.email.strip().lower()
