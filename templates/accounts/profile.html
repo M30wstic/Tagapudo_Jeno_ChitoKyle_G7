@@ -15,13 +15,45 @@
     </div>
   </div>
   <dl class="details">
-    <dt>Username</dt><dd>{{ user.username }}</dd>
-    <dt>Email</dt><dd>{{ user.email }}</dd>
-    <dt>Contact number</dt><dd>{{ user.phone|default:"Not set" }}</dd>
-    <dt>Address</dt><dd>{{ user.address|default:"Not set" }}</dd>
-    <dt>Cooperative / Business</dt><dd>{{ user.organization|default:"Not set" }}</dd>
-    <dt>Member since</dt><dd>{{ user.date_joined|date:"F d, Y" }}</dd>
-  </dl>
+    
+<dl class="details">
+    <dt>Username</dt>
+    <dd>{{ user.username }}</dd>
+
+    <dt>Email</dt>
+    <dd>{{ user.email }}</dd>
+
+    <dt>Contact number</dt>
+    <dd>{{ user.phone|default:"Not set" }}</dd>
+
+    {% if user.role == "COOPERATIVE" %}
+
+        <dt>Cooperative name</dt>
+        <dd>{{ user.organization|default:"Not set" }}</dd>
+
+        <dt>Cooperative address</dt>
+        <dd>{{ user.address|default:"Not set" }}</dd>
+
+        <dt>CDA registration number</dt>
+        <dd>{{ user.credential_number|default:"Not provided" }}</dd>
+
+    {% elif user.role == "BUYER" %}
+
+        <dt>Business name</dt>
+        <dd>{{ user.organization|default:"Not set" }}</dd>
+
+        <dt>Business address</dt>
+        <dd>{{ user.address|default:"Not set" }}</dd>
+
+        <dt>DTI / SEC registration number</dt>
+        <dd>{{ user.credential_number|default:"Not provided" }}</dd>
+
+    {% endif %}
+
+    <dt>Member since</dt>
+    <dd>{{ user.date_joined|date:"F d, Y" }}</dd>
+</dl>
+
   <div class="form-actions"><a class="btn" href="{% url 'profile_edit' %}">Edit profile</a></div>
 </section>
 {% endblock %}
