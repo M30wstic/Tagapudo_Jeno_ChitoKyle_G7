@@ -1,5 +1,12 @@
-# Secrets
+# Environment variables
 .env
+.env.*
+!.env.example
+
+# Local databases and backups
+db.sqlite3
+db.sqlite3.backup
+db.sqlite3-journal
 
 # Virtual environments
 .venv/
