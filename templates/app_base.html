@@ -3,15 +3,20 @@
 <div class="shell">
   <aside class="sidebar">
     <a class="logo" href="{% url 'dashboard' %}">Tagapudo</a>
+
     <div class="whoami">
       <strong>{{ user.get_full_name|default:user.username }}</strong>
       <span class="role-chip">{{ user.get_role_display }}</span>
     </div>
+
     <nav aria-label="Main">
       <a href="{% url 'dashboard' %}"
-         {% if "dashboard" in request.resolver_match.url_name %}class="active" aria-current="page"{% endif %}>Dashboard</a>
-  
-      
+         {% if "dashboard" in request.resolver_match.url_name %}
+           class="active" aria-current="page"
+         {% endif %}>
+          Dashboard
+      </a>
+
       {% if user.role == "COOPERATIVE" %}
 
           <a href="{% url 'listings:listing_list' %}"
@@ -30,19 +35,38 @@
           </span>
 
       {% elif user.role == "BUYER" %}
-          <span class="soon">Browse fresh lots <em>Soon</em></span>
-          <span class="soon">My bids <em>Soon</em></span>
-          <span class="soon">Purchases <em>Soon</em></span>
+
+          <a href="{% url 'listings:marketplace' %}"
+            {% if request.resolver_match.namespace == "listings" %}
+                class="active" aria-current="page"
+            {% endif %}>
+              Browse harvests
+          </a>
+
+          <span class="soon">
+              My bids <em>Soon</em>
+          </span>
+
+          <span class="soon">
+              Purchases <em>Soon</em>
+          </span>
+
       {% endif %}
 
       <a href="{% url 'profile' %}"
-         {% if "profile" in request.resolver_match.url_name %}class="active" aria-current="page"{% endif %}>My profile</a>
+         {% if "profile" in request.resolver_match.url_name %}
+           class="active" aria-current="page"
+         {% endif %}>
+          My profile
+      </a>
     </nav>
+
     <form class="nav-group" method="post" action="{% url 'logout' %}">
       {% csrf_token %}
       <button class="nav-btn" type="submit">Log out</button>
     </form>
   </aside>
+
   <main class="main">
     {% include "_messages.html" %}
     {% block content %}{% endblock %}
