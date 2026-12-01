@@ -1,0 +1,54 @@
+{% extends "app_base.html" %}
+
+{% block title %}Harvest Details | Tagapudo{% endblock %}
+
+{% block content %}
+
+<h1>Harvest Details</h1>
+<p>Review the projected harvest and cooperative information.</p>
+
+<div class="card">
+    <h2>{{ listing.crop_name }}</h2>
+
+    <dl class="details">
+        <dt>Farming Cooperative</dt>
+        <dd>
+            {{ listing.cooperative.organization|default:listing.cooperative.username }}
+        </dd>
+
+        <dt>Location</dt>
+        <dd>
+            {{ listing.cooperative.address|default:"Not provided" }}
+        </dd>
+
+        <dt>Available Quantity</dt>
+        <dd>{{ listing.quantity_kg|floatformat:2 }} kg</dd>
+
+        <dt>Expected Harvest Date</dt>
+        <dd>{{ listing.harvest_date|date:"F d, Y" }}</dd>
+
+        <dt>Starting Bid</dt>
+        <dd>₱{{ listing.starting_bid|floatformat:2 }} / kg</dd>
+
+        <dt>Status</dt>
+        <dd>{{ listing.get_status_display }}</dd>
+
+        <dt>Date Listed</dt>
+        <dd>{{ listing.created_at|date:"F d, Y" }}</dd>
+    </dl>
+
+    <h3>Description</h3>
+
+    <p>
+        {{ listing.description|default:"No description provided."|linebreaksbr }}
+    </p>
+
+    <div class="form-actions">
+        <a href="{% url 'listings:marketplace' %}"
+           class="btn ghost">
+            Back to Marketplace
+        </a>
+    </div>
+</div>
+
+{% endblock %}

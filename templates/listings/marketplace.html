@@ -1,0 +1,81 @@
+{% extends "app_base.html" %}
+
+{% block title %}Marketplace | Tagapudo{% endblock %}
+
+{% block content %}
+
+<h1>Harvest Marketplace</h1>
+<p>Browse available pre-harvest listings from farming cooperatives.</p>
+
+<div class="card">
+    <form method="get">
+        <div class="field">
+            <label for="search">Search harvests</label>
+
+            <input
+                type="text"
+                id="search"
+                name="q"
+                value="{{ search_query }}"
+                placeholder="Search crops or cooperatives..."
+                style="width: 100%; box-sizing: border-box;"
+            >
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn">Search</button>
+
+            <a href="{% url 'listings:marketplace' %}"
+               class="btn ghost">Clear</a>
+        </div>
+    </form>
+</div>
+
+{% for listing in listings %}
+
+<div class="card">
+    <h2>{{ listing.crop_name }}</h2>
+
+    <p>
+        {{ listing.cooperative.organization|default:listing.cooperative.username }}
+    </p>
+
+    <dl class="details">
+        <dt>Available quantity</dt>
+        <dd>{{ listing.quantity_kg|floatformat:2 }} kg</dd>
+
+        <dt>Expected harvest date</dt>
+        <dd>{{ listing.harvest_date|date:"F d, Y" }}</dd>
+
+        <dt>Starting bid</dt>
+        <dd>₱{{ listing.starting_bid|floatformat:2 }} / kg</dd>
+
+        <dt>Status</dt>
+        <dd>{{ listing.get_status_display }}</dd>
+    </dl>
+
+    <p>{{ listing.description|truncatewords:25 }}</p>
+
+    <div class="form-actions">
+        <a href="{% url 'listings:listing_detail' listing.pk %}"
+           class="btn">
+            View Details
+        </a>
+    </div>
+</div>
+
+{% empty %}
+
+<div class="card">
+    {% if search_query %}
+        <h2>No matching harvests</h2>
+        <p>Try searching for another crop or cooperative.</p>
+    {% else %}
+        <h2>No available harvests</h2>
+        <p>Check back later for new harvest listings.</p>
+    {% endif %}
+</div>
+
+{% endfor %}
+
+{% endblock %}
