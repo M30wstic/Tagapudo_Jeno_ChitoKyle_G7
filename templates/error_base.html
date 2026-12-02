@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block body %}
+<main class="error-page">
+  <section class="card error-card">
+
+    <div class="error-brand">Tagapudo</div>
+
+    <div class="error-code">
+      {% block error_code %}{% endblock %}
+    </div>
+
+    <h1>{% block error_heading %}{% endblock %}</h1>
+
+    <p class="error-description">
+      {% block error_description %}{% endblock %}
+    </p>
+
+    <div class="error-actions">
+      <a class="btn" href="{% url 'dashboard' %}">
+        Return to dashboard
+      </a>
+    </div>
+
+  </section>
+</main>
+{% endblock %}

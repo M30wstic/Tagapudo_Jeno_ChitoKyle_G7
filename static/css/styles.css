@@ -147,3 +147,61 @@ dl.details dd { margin: 0; word-break: break-word; }
   dl.details { grid-template-columns: 1fr; gap: 0; }
   dl.details dd { margin-bottom: .6rem; }
 }
+
+/* ---------- Error pages ---------- */
+
+.error-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.error-card {
+  width: 100%;
+  max-width: 560px;
+  padding: clamp(1.5rem, 5vw, 3rem);
+  text-align: center;
+}
+
+.error-brand {
+  font-family: var(--head);
+  font-weight: 800;
+  font-size: 1.5rem;
+  color: var(--plum);
+  margin-bottom: 1.5rem;
+}
+
+.error-brand::after {
+  content: "";
+  display: inline-block;
+  width: .5rem;
+  height: .5rem;
+  border-radius: 50%;
+  background: var(--lime);
+  margin-left: .3rem;
+}
+
+.error-code {
+  font-family: var(--head);
+  font-size: clamp(4rem, 12vw, 7rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--plum);
+  margin-bottom: 1rem;
+}
+
+.error-description {
+  color: var(--muted);
+  max-width: 42ch;
+  margin: 1rem auto 0;
+}
+
+.error-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-top: 1.5rem;
+}
