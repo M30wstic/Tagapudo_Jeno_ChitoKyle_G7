@@ -1,8 +1,9 @@
-
+from django.contrib import messages
 from django.contrib.auth.mixins import (
     LoginRequiredMixin,
     UserPassesTestMixin,
 )
+from django.contrib.messages.views import SuccessMessageMixin
 from django.urls import reverse_lazy
 from django.views.generic import (
     ListView,
@@ -18,16 +19,15 @@ from .models import HarvestListing
 from .forms import HarvestListingForm
 
 
-# ==========================================
-# ROLE-BASED ACCESS CONTROL
-# ==========================================
-
 class CooperativeRequiredMixin(
     LoginRequiredMixin,
     UserPassesTestMixin
 ):
     def test_func(self):
-        return self.request.user.role == "COOPERATIVE"
+        return (
+            self.request.user.role == "COOPERATIVE"
+            and not self.request.user.is_superuser
+        )
 
 
 class BuyerRequiredMixin(
@@ -41,14 +41,12 @@ class BuyerRequiredMixin(
         )
 
 
-# ==========================================
-# COOPERATIVE HARVEST LISTING MANAGEMENT
-# ==========================================
-
 class HarvestListingListView(
     CooperativeRequiredMixin,
     ListView
 ):
+    http_method_names = ["get", "head", "options"]
+
     model = HarvestListing
     template_name = "listings/listing_list.html"
     context_object_name = "listings"
@@ -61,26 +59,41 @@ class HarvestListingListView(
 
 class HarvestListingCreateView(
     CooperativeRequiredMixin,
+    SuccessMessageMixin,
     CreateView
 ):
+    http_method_names = ["get", "post", "head", "options"]
+
     model = HarvestListing
     form_class = HarvestListingForm
     template_name = "listings/listing_form.html"
     success_url = reverse_lazy("listings:listing_list")
+    success_message = "Harvest listing created successfully."
 
     def form_valid(self, form):
         form.instance.cooperative = self.request.user
         return super().form_valid(form)
 
+    def form_invalid(self, form):
+        messages.error(
+            self.request,
+            "Unable to create listing. Please fix the errors below."
+        )
+        return super().form_invalid(form)
+
 
 class HarvestListingUpdateView(
     CooperativeRequiredMixin,
+    SuccessMessageMixin,
     UpdateView
 ):
+    http_method_names = ["get", "post", "head", "options"]
+
     model = HarvestListing
     form_class = HarvestListingForm
     template_name = "listings/listing_form.html"
     success_url = reverse_lazy("listings:listing_list")
+    success_message = "Harvest listing updated successfully."
 
     def get_queryset(self):
         return HarvestListing.objects.filter(
@@ -88,11 +101,20 @@ class HarvestListingUpdateView(
             status=HarvestListing.Status.OPEN
         )
 
+    def form_invalid(self, form):
+        messages.error(
+            self.request,
+            "Unable to update listing. Please fix the errors below."
+        )
+        return super().form_invalid(form)
+
 
 class HarvestListingDeleteView(
     CooperativeRequiredMixin,
     DeleteView
 ):
+    http_method_names = ["get", "post", "head", "options"]
+
     model = HarvestListing
     template_name = "listings/listing_confirm_delete.html"
     success_url = reverse_lazy("listings:listing_list")
@@ -103,10 +125,30 @@ class HarvestListingDeleteView(
             status=HarvestListing.Status.OPEN
         )
 
+    def form_valid(self, form):
+        response = super().form_valid(form)
+
+        messages.success(
+            self.request,
+            "Harvest listing deleted successfully."
+        )
+
+        return response
+
+    def form_invalid(self, form):
+        messages.error(
+            self.request,
+            "Unable to delete the harvest listing."
+        )
+        return super().form_invalid(form)
+
+
 class MarketplaceView(
     BuyerRequiredMixin,
     ListView
 ):
+    http_method_names = ["get", "head", "options"]
+
     model = HarvestListing
     template_name = "listings/marketplace.html"
     context_object_name = "listings"
@@ -144,6 +186,8 @@ class MarketplaceDetailView(
     BuyerRequiredMixin,
     DetailView
 ):
+    http_method_names = ["get", "head", "options"]
+
     model = HarvestListing
     template_name = "listings/listing_detail.html"
     context_object_name = "listing"

@@ -50,5 +50,30 @@ class HarvestListing(models.Model):
     class Meta:
         ordering = ["-created_at"]
 
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(
+                    quantity_kg__gte=Decimal("0.01")
+                ),
+                name="listing_quantity_positive"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    starting_bid__gte=Decimal("0.01")
+                ),
+                name="listing_starting_bid_positive"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    status__in=["OPEN", "CLOSED", "CANCELLED"]
+                ),
+                name="listing_valid_status"
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(crop_name=""),
+                name="listing_crop_name_not_empty"
+            ),
+        ]
+
     def __str__(self):
         return self.crop_name

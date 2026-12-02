@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
+from django.core.files.uploadedfile import UploadedFile
 from .models import CustomUser
 
 
@@ -12,7 +13,7 @@ class CustomUserCreationForm(UserCreationForm):
             "last_name",
             "email",
             "phone",
-            "role"
+            "role",
         )
 
     def __init__(self, *args, **kwargs):
@@ -34,7 +35,6 @@ class CustomUserCreationForm(UserCreationForm):
             )
 
         return email
-
 
 
 class ProfileForm(forms.ModelForm):
@@ -85,3 +85,23 @@ class ProfileForm(forms.ModelForm):
 
         return email
 
+    def clean_profile_photo(self):
+        photo = self.cleaned_data.get("profile_photo")
+
+        if isinstance(photo, UploadedFile):
+            max_size = 5 * 1024 * 1024
+
+            if photo.size > max_size:
+                raise forms.ValidationError(
+                    "Profile photo must not exceed 5 MB."
+                )
+
+            allowed_formats = {"JPEG", "PNG", "WEBP"}
+            image = getattr(photo, "image", None)
+
+            if image is None or image.format not in allowed_formats:
+                raise forms.ValidationError(
+                    "Only JPEG, PNG, and WebP images are allowed."
+                )
+
+        return photo
