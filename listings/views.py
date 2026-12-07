@@ -15,8 +15,12 @@ from django.views.generic import (
 from django.db.models import Q
 from django.utils import timezone
 
-from .models import HarvestListing
-from .forms import HarvestListingForm
+from .models import HarvestListing, Bid
+from .forms import HarvestListingForm, BidForm
+
+from django.db import transaction
+from django.shortcuts import get_object_or_404, redirect
+from django.views import View
 
 
 class CooperativeRequiredMixin(
@@ -101,6 +105,23 @@ class HarvestListingUpdateView(
             status=HarvestListing.Status.OPEN
         )
 
+    @transaction.atomic
+    def post(self, request, *args, **kwargs):
+
+        listing = get_object_or_404(
+            self.get_queryset().select_for_update(),
+            pk=kwargs["pk"]
+        )
+
+        if listing.bids.exists():
+            messages.error(
+                request,
+                "Listings with existing bids cannot be edited."
+            )
+            return redirect("listings:listing_list")
+
+        return super().post(request, *args, **kwargs)
+
     def form_invalid(self, form):
         messages.error(
             self.request,
@@ -124,6 +145,23 @@ class HarvestListingDeleteView(
             cooperative=self.request.user,
             status=HarvestListing.Status.OPEN
         )
+
+    @transaction.atomic
+    def post(self, request, *args, **kwargs):
+
+        listing = get_object_or_404(
+            self.get_queryset().select_for_update(),
+            pk=kwargs["pk"]
+        )
+
+        if listing.bids.exists():
+            messages.error(
+                request,
+                "Listings with existing bids cannot be deleted."
+            )
+            return redirect("listings:listing_list")
+
+        return super().post(request, *args, **kwargs)
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -197,3 +235,139 @@ class MarketplaceDetailView(
             status=HarvestListing.Status.OPEN,
             harvest_date__gte=timezone.localdate()
         ).select_related("cooperative")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        listing = self.object
+        highest_bid = listing.highest_bid
+
+        context["bid_form"] = BidForm()
+        context["highest_bid"] = highest_bid
+        context["bid_history"] = listing.bids.all()
+        context["auction_active"] = listing.is_auction_active
+
+        return context
+
+class BidCreateView(BuyerRequiredMixin, View):
+
+    http_method_names = ["post", "options"]
+
+    @transaction.atomic
+    def post(self, request, pk):
+
+        listing = get_object_or_404(
+            HarvestListing.objects.select_for_update(),
+            pk=pk
+        )
+
+        if not listing.is_auction_active:
+            messages.error(
+                request,
+                "This auction is not accepting bids."
+            )
+            return redirect("listings:marketplace")
+
+        form = BidForm(request.POST)
+
+        if not form.is_valid():
+            for errors in form.errors.values():
+                for error in errors:
+                    messages.error(request, error)
+
+            return redirect(
+                "listings:listing_detail",
+                pk=listing.pk
+            )
+
+        amount = form.cleaned_data["amount"]
+
+        highest_bid = listing.highest_bid
+
+        if highest_bid is None:
+            if amount < listing.starting_bid:
+                messages.error(
+                    request,
+                    f"Your bid must be at least "
+                    f"₱{listing.starting_bid:,.2f}/kg."
+                )
+
+                return redirect(
+                    "listings:listing_detail",
+                    pk=listing.pk
+                )
+
+        elif amount <= highest_bid.amount:
+            messages.error(
+                request,
+                f"Your bid must exceed the current highest "
+                f"bid of ₱{highest_bid.amount:,.2f}/kg."
+            )
+
+            return redirect(
+                "listings:listing_detail",
+                pk=listing.pk
+            )
+
+        Bid.objects.create(
+            listing=listing,
+            buyer=request.user,
+            amount=amount
+        )
+
+        messages.success(
+            request,
+            "Your bid has been submitted successfully."
+        )
+
+        return redirect(
+            "listings:listing_detail",
+            pk=listing.pk
+        )
+
+class AuctionFinalizeView(CooperativeRequiredMixin, View):
+
+    http_method_names = ["post", "options"]
+
+    @transaction.atomic
+    def post(self, request, pk):
+
+        listing = get_object_or_404(
+            HarvestListing.objects.select_for_update(),
+            pk=pk,
+            cooperative=request.user
+        )
+
+        if listing.status != HarvestListing.Status.OPEN:
+            messages.error(
+                request,
+                "This auction is already closed or cancelled."
+            )
+            return redirect("listings:listing_list")
+
+        if not listing.can_finalize:
+            messages.error(
+                request,
+                "This auction cannot be finalized before its deadline."
+            )
+            return redirect("listings:listing_list")
+
+        winning_bid = listing.highest_bid
+
+        listing.status = HarvestListing.Status.CLOSED
+        listing.save(update_fields=["status", "updated_at"])
+
+        if winning_bid:
+            messages.success(
+                request,
+                f"Auction finalized successfully. "
+                f"Winning buyer: {winning_bid.buyer.username}. "
+                f"Winning bid: ₱{winning_bid.amount:,.2f}/kg."
+            )
+        else:
+            messages.success(
+                request,
+                "Auction closed successfully without any bids."
+            )
+
+        return redirect("listings:listing_list")

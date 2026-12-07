@@ -30,6 +30,20 @@
         <dt>Starting Bid</dt>
         <dd>₱{{ listing.starting_bid|floatformat:2 }} / kg</dd>
 
+        <dt>Current Highest Bid</dt>
+        <dd>
+            {% if highest_bid %}
+                ₱{{ highest_bid.amount|floatformat:2 }} / kg
+            {% else %}
+                No bids yet
+            {% endif %}
+        </dd>
+
+        <dt>Auction Deadline</dt>
+        <dd>
+            {{ listing.auction_deadline|date:"F d, Y - h:i A"|default:"Not configured" }}
+        </dd>
+
         <dt>Status</dt>
         <dd>{{ listing.get_status_display }}</dd>
 
@@ -42,13 +56,157 @@
     <p>
         {{ listing.description|default:"No description provided."|linebreaksbr }}
     </p>
-
-    <div class="form-actions">
-        <a href="{% url 'listings:marketplace' %}"
-           class="btn ghost">
-            Back to Marketplace
-        </a>
-    </div>
 </div>
+
+<div class="card">
+    <h2>Auction</h2>
+
+    {% if auction_active %}
+
+        <p>Time remaining:</p>
+
+        <h2 id="auction-countdown"
+            data-deadline="{{ listing.auction_deadline|date:'c' }}">
+            Calculating...
+        </h2>
+
+        {% if highest_bid %}
+            <p>
+                Your bid must exceed
+                ₱{{ highest_bid.amount|floatformat:2 }}/kg.
+            </p>
+        {% else %}
+            <p>
+                Minimum starting bid:
+                ₱{{ listing.starting_bid|floatformat:2 }}/kg.
+            </p>
+        {% endif %}
+
+        <form method="post"
+              action="{% url 'listings:listing_bid' listing.pk %}"
+              id="bid-form">
+
+            {% csrf_token %}
+
+            <div class="field">
+                {{ bid_form.amount.label_tag }}
+                {{ bid_form.amount }}
+            </div>
+
+            <div class="form-actions">
+                <button type="submit"
+                        class="btn"
+                        id="submit-bid">
+                    Submit Bid
+                </button>
+            </div>
+
+        </form>
+
+    {% else %}
+
+        <p>This auction is not currently accepting bids.</p>
+
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>Bidding History</h2>
+
+    {% for bid in bid_history %}
+
+        <dl class="details">
+            <dt>Bidder</dt>
+            <dd>
+                {% if bid.buyer_id == request.user.id %}
+                    You
+                {% else %}
+                    Another buyer
+                {% endif %}
+            </dd>
+
+            <dt>Bid Amount</dt>
+            <dd>₱{{ bid.amount|floatformat:2 }} / kg</dd>
+
+            <dt>Date Submitted</dt>
+            <dd>{{ bid.created_at|date:"F d, Y - h:i A" }}</dd>
+        </dl>
+
+        {% if not forloop.last %}
+            <hr>
+        {% endif %}
+
+    {% empty %}
+
+        <p>No bids have been submitted yet.</p>
+
+    {% endfor %}
+</div>
+
+<div class="form-actions">
+    <a href="{% url 'listings:marketplace' %}"
+       class="btn ghost">
+        Back to Marketplace
+    </a>
+</div>
+
+<script>
+    const countdown = document.getElementById("auction-countdown");
+
+    if (countdown) {
+        const deadline = new Date(
+            countdown.dataset.deadline
+        ).getTime();
+
+        let timer;
+
+        function updateCountdown() {
+            const remaining = deadline - Date.now();
+
+            if (remaining <= 0) {
+                countdown.textContent = "Auction ended";
+
+                const submitButton =
+                    document.getElementById("submit-bid");
+
+                const bidForm =
+                    document.getElementById("bid-form");
+
+                if (submitButton) {
+                    submitButton.disabled = true;
+                }
+
+                if (bidForm) {
+                    bidForm.style.display = "none";
+                }
+
+                clearInterval(timer);
+                return;
+            }
+
+            const days = Math.floor(
+                remaining / (1000 * 60 * 60 * 24)
+            );
+
+            const hours = Math.floor(
+                (remaining / (1000 * 60 * 60)) % 24
+            );
+
+            const minutes = Math.floor(
+                (remaining / (1000 * 60)) % 60
+            );
+
+            const seconds = Math.floor(
+                (remaining / 1000) % 60
+            );
+
+            countdown.textContent =
+                `${days}d ${hours}h ${minutes}m ${seconds}s`;
+        }
+
+        timer = setInterval(updateCountdown, 1000);
+        updateCountdown();
+    }
+</script>
 
 {% endblock %}
