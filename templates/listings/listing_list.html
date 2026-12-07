@@ -24,34 +24,126 @@
     <dl class="details">
 
         <dt>Projected quantity</dt>
-        <dd>{{ listing.quantity_kg }} kg</dd>
+        <dd>{{ listing.quantity_kg|floatformat:2 }} kg</dd>
 
         <dt>Expected harvest date</dt>
         <dd>{{ listing.harvest_date|date:"F d, Y" }}</dd>
 
         <dt>Starting bid</dt>
-        <dd>₱{{ listing.starting_bid }}/kg</dd>
+        <dd>₱{{ listing.starting_bid|floatformat:2 }}/kg</dd>
+
+        <dt>Current highest bid</dt>
+        <dd>
+            {% with highest=listing.highest_bid %}
+                {% if highest %}
+                    ₱{{ highest.amount|floatformat:2 }}/kg
+                {% else %}
+                    No bids yet
+                {% endif %}
+            {% endwith %}
+        </dd>
+
+        <dt>Total bids</dt>
+        <dd>{{ listing.bids.count }}</dd>
+
+        <dt>Auction deadline</dt>
+        <dd>
+            {{ listing.auction_deadline|date:"F d, Y - h:i A"|default:"Not configured" }}
+        </dd>
+
+        <dt>Auction availability</dt>
+        <dd>
+            {% if listing.is_auction_active %}
+                Accepting bids
+            {% elif listing.can_finalize %}
+                Awaiting finalization
+            {% elif listing.status == "CLOSED" %}
+                Auction finalized
+            {% else %}
+                Not accepting bids
+            {% endif %}
+        </dd>
 
         <dt>Status</dt>
         <dd>{{ listing.get_status_display }}</dd>
+
+        {% if listing.status == "CLOSED" %}
+
+            {% with winner=listing.winning_bid %}
+
+                <dt>Winning buyer</dt>
+                <dd>
+                    {% if winner %}
+                        {{ winner.buyer.get_full_name|default:winner.buyer.username }}
+                    {% else %}
+                        No winning buyer
+                    {% endif %}
+                </dd>
+
+                <dt>Winning bid</dt>
+                <dd>
+                    {% if winner %}
+                        ₱{{ winner.amount|floatformat:2 }}/kg
+                    {% else %}
+                        No bids received
+                    {% endif %}
+                </dd>
+
+            {% endwith %}
+
+        {% endif %}
 
     </dl>
 
     {% if listing.status == "OPEN" %}
 
-    <div class="form-actions">
+        {% if not listing.bids.exists %}
 
-        <a class="btn"
-           href="{% url 'listings:listing_update' listing.pk %}">
-            Edit listing
-        </a>
+            <div class="form-actions">
 
-        <a class="btn ghost"
-           href="{% url 'listings:listing_delete' listing.pk %}">
-            Delete listing
-        </a>
+                <a class="btn"
+                   href="{% url 'listings:listing_update' listing.pk %}">
+                    Edit listing
+                </a>
 
-    </div>
+                <a class="btn ghost"
+                   href="{% url 'listings:listing_delete' listing.pk %}">
+                    Delete listing
+                </a>
+
+            </div>
+
+        {% else %}
+
+            <p>
+                This listing has received bids and can no longer
+                be edited or deleted.
+            </p>
+
+        {% endif %}
+
+        {% if listing.can_finalize %}
+
+            <p>
+                The auction deadline has been reached.
+                You may now finalize this auction.
+            </p>
+
+            <form method="post"
+                  action="{% url 'listings:listing_finalize' listing.pk %}"
+                  onsubmit="return confirm('Are you sure you want to finalize this auction? This action cannot be undone.');">
+
+                {% csrf_token %}
+
+                <div class="form-actions">
+                    <button type="submit" class="btn">
+                        Finalize Auction
+                    </button>
+                </div>
+
+            </form>
+
+        {% endif %}
 
     {% endif %}
 

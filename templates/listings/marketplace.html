@@ -50,6 +50,31 @@
         <dt>Starting bid</dt>
         <dd>₱{{ listing.starting_bid|floatformat:2 }} / kg</dd>
 
+        <dt>Current highest bid</dt>
+        <dd>
+            {% with highest=listing.highest_bid %}
+                {% if highest %}
+                    ₱{{ highest.amount|floatformat:2 }} / kg
+                {% else %}
+                    No bids yet
+                {% endif %}
+            {% endwith %}
+        </dd>
+
+        <dt>Auction deadline</dt>
+        <dd>
+            {{ listing.auction_deadline|date:"F d, Y - h:i A"|default:"Not configured" }}
+        </dd>
+
+        <dt>Auction availability</dt>
+        <dd>
+            {% if listing.is_auction_active %}
+                Accepting bids
+            {% else %}
+                Not accepting bids
+            {% endif %}
+        </dd>
+
         <dt>Status</dt>
         <dd>{{ listing.get_status_display }}</dd>
     </dl>

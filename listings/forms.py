@@ -1,9 +1,11 @@
 from django import forms
 from django.utils import timezone
-from .models import HarvestListing
+
+from .models import HarvestListing, Bid
 
 
 class HarvestListingForm(forms.ModelForm):
+
     class Meta:
         model = HarvestListing
 
@@ -13,6 +15,7 @@ class HarvestListingForm(forms.ModelForm):
             "quantity_kg",
             "harvest_date",
             "starting_bid",
+            "auction_deadline",
         )
 
         labels = {
@@ -21,6 +24,7 @@ class HarvestListingForm(forms.ModelForm):
             "quantity_kg": "Projected quantity (kg)",
             "harvest_date": "Expected harvest date",
             "starting_bid": "Starting bid (₱/kg)",
+            "auction_deadline": "Auction deadline",
         }
 
         widgets = {
@@ -31,7 +35,24 @@ class HarvestListingForm(forms.ModelForm):
             "description": forms.Textarea(
                 attrs={"rows": 4}
             ),
+            "auction_deadline": forms.DateTimeInput(
+                format="%Y-%m-%dT%H:%M",
+                attrs={"type": "datetime-local"}
+            ),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["auction_deadline"].required = True
+
+        self.fields["auction_deadline"].input_formats = [
+            "%Y-%m-%dT%H:%M"
+        ]
+
+        self.fields["auction_deadline"].help_text = (
+            "Bidding will stop at this date and time."
+        )
 
     def clean_harvest_date(self):
         harvest_date = self.cleaned_data["harvest_date"]
@@ -42,3 +63,50 @@ class HarvestListingForm(forms.ModelForm):
             )
 
         return harvest_date
+
+    def clean_auction_deadline(self):
+        deadline = self.cleaned_data["auction_deadline"]
+
+        if deadline <= timezone.now():
+            raise forms.ValidationError(
+                "Auction deadline must be in the future."
+            )
+
+        return deadline
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        harvest_date = cleaned_data.get("harvest_date")
+        deadline = cleaned_data.get("auction_deadline")
+
+        if harvest_date and deadline:
+            if timezone.localtime(deadline).date() > harvest_date:
+                self.add_error(
+                    "auction_deadline",
+                    "Auction deadline cannot be after the harvest date."
+                )
+
+        return cleaned_data
+
+
+class BidForm(forms.ModelForm):
+
+    class Meta:
+        model = Bid
+
+        fields = ("amount",)
+
+        labels = {
+            "amount": "Your bid (₱/kg)",
+        }
+
+        widgets = {
+            "amount": forms.NumberInput(
+                attrs={
+                    "min": "0.01",
+                    "step": "0.01",
+                    "placeholder": "Enter your bid",
+                }
+            ),
+        }
