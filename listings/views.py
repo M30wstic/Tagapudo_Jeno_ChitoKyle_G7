@@ -22,6 +22,8 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect
 from django.views import View
 
+from contracts.models import ForwardContract
+
 
 class CooperativeRequiredMixin(
     LoginRequiredMixin,
@@ -355,19 +357,85 @@ class AuctionFinalizeView(CooperativeRequiredMixin, View):
         winning_bid = listing.highest_bid
 
         listing.status = HarvestListing.Status.CLOSED
-        listing.save(update_fields=["status", "updated_at"])
+
+        listing.save(
+            update_fields=["status", "updated_at"]
+        )
 
         if winning_bid:
+
+            contract = ForwardContract.objects.create(
+                listing=listing,
+                winning_bid=winning_bid,
+                cooperative=listing.cooperative,
+                buyer=winning_bid.buyer,
+                crop_name=listing.crop_name,
+                quantity_kg=listing.quantity_kg,
+                price_per_kg=winning_bid.amount,
+                harvest_date=listing.harvest_date,
+                status=ForwardContract.Status.PENDING
+            )
+
+            winner_name = (
+                winning_bid.buyer.get_full_name()
+                or winning_bid.buyer.username
+            )
+
             messages.success(
                 request,
                 f"Auction finalized successfully. "
-                f"Winning buyer: {winning_bid.buyer.username}. "
-                f"Winning bid: ₱{winning_bid.amount:,.2f}/kg."
+                f"Winning buyer: {winner_name}. "
+                f"Winning bid: ₱{winning_bid.amount:,.2f}/kg. "
+                f"Forward Contract #{contract.pk} generated. "
+                f"Total contract value: ₱{contract.total_value:,.2f}."
             )
+
         else:
+
             messages.success(
                 request,
                 "Auction closed successfully without any bids."
             )
 
         return redirect("listings:listing_list")
+
+class IncomingBidsView(CooperativeRequiredMixin, ListView):
+
+    http_method_names = ["get", "head", "options"]
+
+    model = HarvestListing
+    template_name = "listings/incoming_bids.html"
+    context_object_name = "listings"
+
+    def get_queryset(self):
+        return (
+            HarvestListing.objects.filter(
+                cooperative=self.request.user,
+                bids__isnull=False
+            )
+            .distinct()
+            .prefetch_related("bids__buyer")
+            .order_by("-created_at")
+        )
+
+
+class MyBidsView(BuyerRequiredMixin, ListView):
+
+    http_method_names = ["get", "head", "options"]
+
+    model = Bid
+    template_name = "listings/my_bids.html"
+    context_object_name = "bids"
+
+    def get_queryset(self):
+        return (
+            Bid.objects.filter(
+                buyer=self.request.user
+            )
+            .select_related(
+                "listing",
+                "listing__cooperative",
+                "listing__forward_contract"
+            )
+            .order_by("-created_at")
+        )

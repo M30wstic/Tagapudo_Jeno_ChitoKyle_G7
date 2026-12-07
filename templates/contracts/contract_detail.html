@@ -1,0 +1,133 @@
+{% extends "app_base.html" %}
+
+{% block title %}Contract #{{ contract.pk }} | Tagapudo{% endblock %}
+
+{% block content %}
+
+<h1>Forward Contract #{{ contract.pk }}</h1>
+
+<p>Review the agreed terms and fulfillment status.</p>
+
+<div class="card">
+
+    <h2>{{ contract.crop_name }}</h2>
+
+    <dl class="details">
+
+        <dt>Contract ID</dt>
+        <dd>#{{ contract.pk }}</dd>
+
+        <dt>Farming cooperative</dt>
+        <dd>
+            {{ contract.cooperative.organization|default:contract.cooperative.username }}
+        </dd>
+
+        <dt>Buyer</dt>
+        <dd>
+            {{ contract.buyer.get_full_name|default:contract.buyer.username }}
+        </dd>
+
+        <dt>Agreed quantity</dt>
+        <dd>{{ contract.quantity_kg|floatformat:2 }} kg</dd>
+
+        <dt>Agreed price</dt>
+        <dd>₱{{ contract.price_per_kg|floatformat:2 }}/kg</dd>
+
+        <dt>Total contract value</dt>
+        <dd>
+            <strong>
+                ₱{{ contract.total_value|floatformat:"2g" }}
+            </strong>
+        </dd>
+
+        <dt>Expected harvest date</dt>
+        <dd>{{ contract.harvest_date|date:"F d, Y" }}</dd>
+
+        <dt>Status</dt>
+        <dd>{{ contract.get_status_display }}</dd>
+
+        <dt>Date generated</dt>
+        <dd>{{ contract.created_at|date:"F d, Y - g:i A" }}</dd>
+
+        <dt>Date fulfilled</dt>
+        <dd>
+            {% if contract.fulfilled_at %}
+                {{ contract.fulfilled_at|date:"F d, Y - g:i A" }}
+            {% else %}
+                Not yet fulfilled
+            {% endif %}
+        </dd>
+
+    </dl>
+
+</div>
+
+<div class="card">
+
+    <h2>Contract fulfillment</h2>
+
+    {% if contract.status == "PENDING" %}
+
+        {% if request.user.role == "COOPERATIVE" %}
+
+            {% if can_fulfill %}
+
+                <p>
+                    Mark this contract as fulfilled once the
+                    agreed harvest has been delivered and
+                    the contractual obligations have been met.
+                </p>
+
+                <form method="post"
+                      action="{% url 'contracts:contract_fulfill' contract.pk %}"
+                      onsubmit="return confirm('Are you sure this contract has been fulfilled? This action cannot be undone.');">
+
+                    {% csrf_token %}
+
+                    <button class="btn" type="submit">
+                        Mark as fulfilled
+                    </button>
+
+                </form>
+
+            {% else %}
+
+                <p>
+                    This contract can be marked as fulfilled
+                    on or after the expected harvest date:
+                    {{ contract.harvest_date|date:"F d, Y" }}.
+                </p>
+
+            {% endif %}
+
+        {% else %}
+
+            <p>
+                Awaiting fulfillment confirmation from
+                the farming cooperative.
+            </p>
+
+        {% endif %}
+
+    {% elif contract.status == "FULFILLED" %}
+
+        <p>
+            This contract has been successfully fulfilled.
+        </p>
+
+    {% elif contract.status == "CANCELLED" %}
+
+        <p>
+            This contract has been cancelled and
+            can no longer be fulfilled.
+        </p>
+
+    {% endif %}
+
+</div>
+
+<a class="btn" href="{% url 'contracts:contract_list' %}">
+    Back to contracts
+</a>
+
+{% endblock %}

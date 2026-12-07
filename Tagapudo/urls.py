@@ -11,6 +11,7 @@ urlpatterns = [
     path("dashboard/", include("dashboard.urls")),
     path("listings/", include("listings.urls")),
     path("", RedirectView.as_view(pattern_name="dashboard")),
+    path("contracts/", include("contracts.urls")),
 ]
 
 if settings.DEBUG:

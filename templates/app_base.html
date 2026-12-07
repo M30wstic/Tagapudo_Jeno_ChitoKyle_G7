@@ -20,36 +20,48 @@
       {% if user.role == "COOPERATIVE" %}
 
           <a href="{% url 'listings:listing_list' %}"
-            {% if request.resolver_match.namespace == "listings" %}
+            {% if request.resolver_match.namespace == "listings" and request.resolver_match.url_name != "incoming_bids" %}
                 class="active" aria-current="page"
             {% endif %}>
               My harvest listings
           </a>
 
-          <span class="soon">
-              Incoming bids <em>Soon</em>
-          </span>
+          <a href="{% url 'listings:incoming_bids' %}"
+            {% if request.resolver_match.url_name == "incoming_bids" %}
+                class="active" aria-current="page"
+            {% endif %}>
+              Incoming bids
+          </a>
 
-          <span class="soon">
-              Forward contracts <em>Soon</em>
-          </span>
+          <a href="{% url 'contracts:contract_list' %}"
+            {% if request.resolver_match.namespace == "contracts" %}
+                class="active" aria-current="page"
+            {% endif %}>
+              Forward contracts
+          </a>
 
       {% elif user.role == "BUYER" %}
 
           <a href="{% url 'listings:marketplace' %}"
-            {% if request.resolver_match.namespace == "listings" %}
+            {% if request.resolver_match.namespace == "listings" and request.resolver_match.url_name != "my_bids" %}
                 class="active" aria-current="page"
             {% endif %}>
               Browse harvests
           </a>
 
-          <span class="soon">
-              My bids <em>Soon</em>
-          </span>
+          <a href="{% url 'listings:my_bids' %}"
+            {% if request.resolver_match.url_name == "my_bids" %}
+                class="active" aria-current="page"
+            {% endif %}>
+              My bids
+          </a>
 
-          <span class="soon">
-              Purchases <em>Soon</em>
-          </span>
+          <a href="{% url 'contracts:contract_list' %}"
+            {% if request.resolver_match.namespace == "contracts" %}
+                class="active" aria-current="page"
+            {% endif %}>
+              Purchases
+          </a>
 
       {% endif %}
 

@@ -1,0 +1,138 @@
+{% extends "app_base.html" %}
+
+{% block title %}My Bids | Tagapudo{% endblock %}
+
+{% block content %}
+
+<h1>My bids</h1>
+
+<p>Track your submitted bids and auction outcomes.</p>
+
+{% for bid in bids %}
+
+<div class="card">
+
+    <h2>{{ bid.listing.crop_name }}</h2>
+
+    {% with highest=bid.listing.highest_bid %}
+
+        <dl class="details">
+
+            <dt>Farming cooperative</dt>
+            <dd>
+                {{ bid.listing.cooperative.organization|default:bid.listing.cooperative.username }}
+            </dd>
+
+            <dt>Available quantity</dt>
+            <dd>
+                {{ bid.listing.quantity_kg|floatformat:2 }} kg
+            </dd>
+
+            <dt>Your bid</dt>
+            <dd>₱{{ bid.amount|floatformat:2 }}/kg</dd>
+
+            <dt>Current highest bid</dt>
+            <dd>₱{{ highest.amount|floatformat:2 }}/kg</dd>
+
+            <dt>Expected harvest date</dt>
+            <dd>
+                {{ bid.listing.harvest_date|date:"F d, Y" }}
+            </dd>
+
+            <dt>Auction deadline</dt>
+            <dd>
+                {{ bid.listing.auction_deadline|date:"F d, Y - g:i A" }}
+            </dd>
+
+            <dt>Date submitted</dt>
+            <dd>
+                {{ bid.created_at|date:"F d, Y - g:i A" }}
+            </dd>
+
+            <dt>Auction status</dt>
+            <dd>{{ bid.listing.get_status_display }}</dd>
+
+            <dt>Bid outcome</dt>
+            <dd>
+
+                {% if bid.listing.status == "CANCELLED" %}
+
+                    Auction cancelled
+
+                {% elif bid.listing.status == "CLOSED" %}
+
+                    {% if bid.pk == highest.pk %}
+                        Won
+                    {% else %}
+                        Unsuccessful bid
+                    {% endif %}
+
+                {% elif bid.listing.can_finalize %}
+
+                    {% if bid.pk == highest.pk %}
+                        Highest bid - awaiting finalization
+                    {% else %}
+                        Outbid - awaiting finalization
+                    {% endif %}
+
+                {% elif bid.listing.is_auction_active %}
+
+                    {% if bid.pk == highest.pk %}
+                        Leading
+                    {% else %}
+                        Outbid
+                    {% endif %}
+
+                {% else %}
+
+                    Auction inactive
+
+                {% endif %}
+
+            </dd>
+
+        </dl>
+
+        {% if bid.listing.is_auction_active %}
+
+            <a class="btn"
+               href="{% url 'listings:listing_detail' bid.listing.pk %}">
+                View auction
+            </a>
+
+        {% endif %}
+
+        {% if bid.listing.status == "CLOSED" %}
+
+            {% if bid.pk == highest.pk and bid.listing.forward_contract %}
+
+                <a class="btn"
+                   href="{% url 'contracts:contract_detail' bid.listing.forward_contract.pk %}">
+                    View forward contract
+                </a>
+
+            {% endif %}
+
+        {% endif %}
+
+    {% endwith %}
+
+</div>
+
+{% empty %}
+
+<div class="card">
+
+    <h2>No bids yet</h2>
+
+    <p>Your submitted bids will appear here.</p>
+
+    <a class="btn" href="{% url 'listings:marketplace' %}">
+        Browse harvests
+    </a>
+
+</div>
+
+{% endfor %}
+
+{% endblock %}
