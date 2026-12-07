@@ -50,4 +50,16 @@ urlpatterns = [
         views.BidCreateView.as_view(),
         name="listing_bid"
     ),
+
+    path(
+        "incoming-bids/",
+        views.IncomingBidsView.as_view(),
+        name="incoming_bids"
+    ),
+
+    path(
+        "my-bids/",
+        views.MyBidsView.as_view(),
+        name="my_bids"
+    ),
 ]

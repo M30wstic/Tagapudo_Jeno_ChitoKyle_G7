@@ -1,0 +1,86 @@
+{% extends "app_base.html" %}
+
+{% block title %}{{ page_title }} | Tagapudo{% endblock %}
+
+{% block content %}
+
+<h1>{{ page_title }}</h1>
+
+<p>{{ page_description }}</p>
+
+{% for contract in contracts %}
+
+<div class="card">
+
+    <h2>{{ contract.crop_name }}</h2>
+
+    <dl class="details">
+
+        <dt>Contract ID</dt>
+        <dd>#{{ contract.pk }}</dd>
+
+        {% if request.user.role == "COOPERATIVE" %}
+
+            <dt>Buyer</dt>
+            <dd>
+                {{ contract.buyer.get_full_name|default:contract.buyer.username }}
+            </dd>
+
+        {% else %}
+
+            <dt>Farming cooperative</dt>
+            <dd>
+                {{ contract.cooperative.organization|default:contract.cooperative.username }}
+            </dd>
+
+        {% endif %}
+
+        <dt>Agreed quantity</dt>
+        <dd>{{ contract.quantity_kg|floatformat:2 }} kg</dd>
+
+        <dt>Agreed price</dt>
+        <dd>₱{{ contract.price_per_kg|floatformat:2 }}/kg</dd>
+
+        <dt>Total contract value</dt>
+        <dd>
+            <strong>
+                ₱{{ contract.total_value|floatformat:"2g" }}
+            </strong>
+        </dd>
+
+        <dt>Expected harvest date</dt>
+        <dd>{{ contract.harvest_date|date:"F d, Y" }}</dd>
+
+        <dt>Status</dt>
+        <dd>{{ contract.get_status_display }}</dd>
+
+    </dl>
+
+    <a class="btn"
+       href="{% url 'contracts:contract_detail' contract.pk %}">
+        View contract
+    </a>
+
+</div>
+
+{% empty %}
+
+<div class="card">
+    <h2>No contracts yet</h2>
+
+    {% if request.user.role == "COOPERATIVE" %}
+        <p>
+            Forward contracts will appear here after
+            you finalize auctions with winning bids.
+        </p>
+    {% else %}
+        <p>
+            Your purchases will appear here when
+            an auction you have won is finalized.
+        </p>
+    {% endif %}
+</div>
+
+{% endfor %}
+
+{% endblock %}

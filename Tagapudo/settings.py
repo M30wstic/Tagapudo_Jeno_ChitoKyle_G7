@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "dashboard",
     "listings",
     "storages",
+    "contracts",
 ]
 
 MIDDLEWARE = [

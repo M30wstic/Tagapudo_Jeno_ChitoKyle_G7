@@ -1,0 +1,148 @@
+{% extends "app_base.html" %}
+
+{% block title %}Incoming Bids | Tagapudo{% endblock %}
+
+{% block content %}
+
+<h1>Incoming bids</h1>
+
+<p>Monitor bids received for your harvest listings.</p>
+
+{% for listing in listings %}
+
+<div class="card">
+
+    <h2>{{ listing.crop_name }}</h2>
+
+    <dl class="details">
+
+        <dt>Projected quantity</dt>
+        <dd>{{ listing.quantity_kg|floatformat:2 }} kg</dd>
+
+        <dt>Starting bid</dt>
+        <dd>₱{{ listing.starting_bid|floatformat:2 }}/kg</dd>
+
+        <dt>Current highest bid</dt>
+        <dd>
+            {% with highest=listing.highest_bid %}
+                ₱{{ highest.amount|floatformat:2 }}/kg
+            {% endwith %}
+        </dd>
+
+        <dt>Total bids</dt>
+        <dd>{{ listing.bids.count }}</dd>
+
+        <dt>Auction deadline</dt>
+        <dd>
+            {{ listing.auction_deadline|date:"F d, Y - g:i A" }}
+        </dd>
+
+        <dt>Status</dt>
+        <dd>{{ listing.get_status_display }}</dd>
+
+        <dt>Auction availability</dt>
+        <dd>
+            {% if listing.is_auction_active %}
+                Accepting bids
+            {% elif listing.can_finalize %}
+                Awaiting finalization
+            {% elif listing.status == "CLOSED" %}
+                Auction finalized
+            {% elif listing.status == "CANCELLED" %}
+                Auction cancelled
+            {% else %}
+                Not accepting bids
+            {% endif %}
+        </dd>
+
+    </dl>
+
+    <h3>Bidding history</h3>
+
+    {% with highest=listing.highest_bid %}
+
+        {% for bid in listing.bids.all %}
+
+            <dl class="details">
+
+                <dt>Buyer</dt>
+                <dd>
+                    {{ bid.buyer.get_full_name|default:bid.buyer.username }}
+                </dd>
+
+                <dt>Bid amount</dt>
+                <dd>₱{{ bid.amount|floatformat:2 }}/kg</dd>
+
+                <dt>Date submitted</dt>
+                <dd>
+                    {{ bid.created_at|date:"F d, Y - g:i A" }}
+                </dd>
+
+                <dt>Bid status</dt>
+                <dd>
+                    {% if listing.status == "CANCELLED" %}
+                        Cancelled
+                    {% elif bid.pk == highest.pk %}
+                        {% if listing.status == "CLOSED" %}
+                            Winning bid
+                        {% elif listing.can_finalize %}
+                            Highest bid - awaiting finalization
+                        {% elif listing.is_auction_active %}
+                            Leading bid
+                        {% else %}
+                            Highest bid - auction inactive
+                        {% endif %}
+                    {% elif listing.status == "CLOSED" %}
+                        Unsuccessful bid
+                    {% else %}
+                        Outbid
+                    {% endif %}
+                </dd>
+
+            </dl>
+
+            {% if not forloop.last %}
+                <hr>
+            {% endif %}
+
+        {% endfor %}
+
+    {% endwith %}
+
+    {% if listing.can_finalize %}
+
+        <form method="post"
+              action="{% url 'listings:listing_finalize' listing.pk %}"
+              onsubmit="return confirm('Are you sure you want to finalize this auction?');">
+
+            {% csrf_token %}
+
+            <button class="btn" type="submit">
+                Finalize auction
+            </button>
+
+        </form>
+
+    {% endif %}
+
+    {% if listing.forward_contract %}
+
+        <a class="btn"
+           href="{% url 'contracts:contract_detail' listing.forward_contract.pk %}">
+            View forward contract
+        </a>
+
+    {% endif %}
+
+</div>
+
+{% empty %}
+
+<div class="card">
+    <h2>No incoming bids yet</h2>
+    <p>Bids received for your harvest listings will appear here.</p>
+</div>
+
+{% endfor %}
+
+{% endblock %}
