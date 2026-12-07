@@ -1,6 +1,10 @@
 from .settings import *
 
-# isolated temp db for automated tests
+
+# --------------------------------------------------
+# Isolated temporary database
+# --------------------------------------------------
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
@@ -8,17 +12,27 @@ DATABASES = {
     }
 }
 
-# Prevent automated tests from uploading files to Supabase
+
+# --------------------------------------------------
+# Isolated file storage
+# --------------------------------------------------
+
 STORAGES = {
     "default": {
         "BACKEND": "django.core.files.storage.InMemoryStorage",
     },
     "staticfiles": {
-        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        "BACKEND": (
+            "django.contrib.staticfiles.storage.StaticFilesStorage"
+        ),
     },
 }
 
-# for testing custom error pages
+
+# --------------------------------------------------
+# Error page testing
+# --------------------------------------------------
+
 DEBUG = False
 
 ALLOWED_HOSTS = [
@@ -27,7 +41,39 @@ ALLOWED_HOSTS = [
     "testserver",
 ]
 
-# pass hashing speed for automated tests
+
+# --------------------------------------------------
+# Disable production HTTPS enforcement for tests
+# --------------------------------------------------
+
+SECURE_SSL_REDIRECT = False
+
+SECURE_PROXY_SSL_HEADER = None
+
+SESSION_COOKIE_SECURE = False
+
+CSRF_COOKIE_SECURE = False
+
+SECURE_HSTS_SECONDS = 0
+
+
+# --------------------------------------------------
+# Prevent real email delivery during tests
+# --------------------------------------------------
+
+MAILERS = {
+    "default": {
+        "BACKEND": (
+            "django.core.mail.backends.locmem.EmailBackend"
+        ),
+    },
+}
+
+
+# --------------------------------------------------
+# Faster password hashing for automated tests
+# --------------------------------------------------
+
 PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.MD5PasswordHasher",
 ]
