@@ -14,7 +14,7 @@
 
     <h2>{{ bid.listing.crop_name }}</h2>
 
-    {% with highest=bid.listing.highest_bid %}
+    {% with highest=bid.listing.highest_bid contract=bid.listing.forward_contract disruption=bid.listing.disruption %}
 
         <dl class="details">
 
@@ -57,7 +57,19 @@
 
                 {% if bid.listing.status == "CANCELLED" %}
 
-                    Auction cancelled
+                    {% if contract and contract.winning_bid_id == bid.pk and contract.buyer_id == request.user.pk %}
+
+                        Won - forward contract cancelled
+
+                    {% elif contract %}
+
+                        Unsuccessful bid - harvest cancelled
+
+                    {% else %}
+
+                        Auction cancelled
+
+                    {% endif %}
 
                 {% elif bid.listing.status == "CLOSED" %}
 
@@ -91,27 +103,86 @@
 
             </dd>
 
+            {% if contract and contract.winning_bid_id == bid.pk and contract.buyer_id == request.user.pk %}
+
+                <dt>Forward contract</dt>
+                <dd>#{{ contract.pk }}</dd>
+
+                <dt>Contract status</dt>
+                <dd>{{ contract.get_status_display }}</dd>
+
+            {% endif %}
+
         </dl>
 
-        {% if bid.listing.is_auction_active %}
+        {% if bid.listing.status == "CANCELLED" and disruption %}
 
-            <a class="btn"
-               href="{% url 'listings:listing_detail' bid.listing.pk %}">
-                View auction
-            </a>
+            <h3>Harvest disruption</h3>
+
+            <p>
+                The farming cooperative has reported a
+                disruption affecting this harvest.
+            </p>
+
+            <dl class="details">
+
+                <dt>Disruption reason</dt>
+                <dd>{{ disruption.get_reason_display }}</dd>
+
+                <dt>Description</dt>
+                <dd>{{ disruption.description }}</dd>
+
+                <dt>Date reported</dt>
+                <dd>
+                    {{ disruption.created_at|date:"F d, Y - g:i A" }}
+                </dd>
+
+            </dl>
+
+            {% if contract and contract.winning_bid_id == bid.pk and contract.buyer_id == request.user.pk %}
+
+                <p>
+                    Your forward contract has been cancelled
+                    due to the reported harvest disruption.
+                    The original agreement remains available
+                    for record-keeping purposes.
+                </p>
+
+            {% else %}
+
+                <p>
+                    This harvest listing has been cancelled.
+                    Your submitted bid remains available
+                    in your bidding history.
+                </p>
+
+            {% endif %}
 
         {% endif %}
 
-        {% if bid.listing.status == "CLOSED" %}
+        {% if bid.listing.is_auction_active %}
 
-            {% if bid.pk == highest.pk and bid.listing.forward_contract %}
+            <div class="form-actions">
 
                 <a class="btn"
-                   href="{% url 'contracts:contract_detail' bid.listing.forward_contract.pk %}">
+                   href="{% url 'listings:listing_detail' bid.listing.pk %}">
+                    View auction
+                </a>
+
+            </div>
+
+        {% endif %}
+
+        {% if contract and contract.winning_bid_id == bid.pk and contract.buyer_id == request.user.pk %}
+
+            <div class="form-actions">
+
+                <a class="btn"
+                   href="{% url 'contracts:contract_detail' contract.pk %}">
                     View forward contract
                 </a>
 
-            {% endif %}
+            </div>
 
         {% endif %}
 

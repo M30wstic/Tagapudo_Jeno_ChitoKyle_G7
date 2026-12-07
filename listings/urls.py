@@ -62,4 +62,10 @@ urlpatterns = [
         views.MyBidsView.as_view(),
         name="my_bids"
     ),
+
+    path(
+        "<int:pk>/disruption/",
+        views.HarvestDisruptionCreateView.as_view(),
+        name="listing_disruption"
+    ),
 ]

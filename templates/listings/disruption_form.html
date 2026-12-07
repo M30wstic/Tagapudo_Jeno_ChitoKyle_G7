@@ -1,0 +1,107 @@
+{% extends "app_base.html" %}
+
+{% block title %}Report Harvest Disruption | Tagapudo{% endblock %}
+
+{% block content %}
+
+<h1>Report harvest disruption</h1>
+
+<p>
+    Report an event that prevents the expected harvest
+    from being supplied.
+</p>
+
+<div class="card">
+
+    <h2>{{ listing.crop_name }}</h2>
+
+    <dl class="details">
+
+        <dt>Projected quantity</dt>
+        <dd>{{ listing.quantity_kg|floatformat:2 }} kg</dd>
+
+        <dt>Expected harvest date</dt>
+        <dd>{{ listing.harvest_date|date:"F d, Y" }}</dd>
+
+        <dt>Listing status</dt>
+        <dd>{{ listing.get_status_display }}</dd>
+
+        <dt>Total bids received</dt>
+        <dd>{{ listing.bids.count }}</dd>
+
+        {% if contract %}
+
+            <dt>Affected forward contract</dt>
+            <dd>#{{ contract.pk }}</dd>
+
+            <dt>Buyer</dt>
+            <dd>
+                {{ contract.buyer.get_full_name|default:contract.buyer.username }}
+            </dd>
+
+            <dt>Contract value</dt>
+            <dd>
+                ₱{{ contract.total_value|floatformat:"2g" }}
+            </dd>
+
+            <dt>Contract status</dt>
+            <dd>{{ contract.get_status_display }}</dd>
+
+        {% endif %}
+
+    </dl>
+
+</div>
+
+<div class="card">
+
+    <h2>Disruption details</h2>
+
+    <form method="post"
+          novalidate
+          onsubmit="return confirm('Reporting this disruption will permanently cancel the affected listing and any pending forward contract. Continue?');">
+
+        {% csrf_token %}
+
+        {{ form.non_field_errors }}
+
+        <p>
+            {{ form.reason.label_tag }}
+            {{ form.reason }}
+            {{ form.reason.errors }}
+        </p>
+
+        <p>
+            {{ form.description.label_tag }}
+            {{ form.description }}
+            {{ form.description.errors }}
+        </p>
+
+        <p>
+            <strong>Warning:</strong>
+            Reporting a disruption permanently cancels
+            the affected harvest listing.
+
+            {% if contract %}
+                The associated forward contract will
+                also be cancelled.
+            {% endif %}
+
+            Existing trading records will be preserved.
+            This action cannot be undone.
+        </p>
+
+        <button class="btn" type="submit">
+            Report disruption
+        </button>
+
+        <a class="btn"
+           href="{% url 'listings:listing_list' %}">
+            Go back
+        </a>
+
+    </form>
+
+</div>
+
+{% endblock %}

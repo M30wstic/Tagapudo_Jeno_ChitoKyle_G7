@@ -162,3 +162,91 @@ class Bid(models.Model):
             f"{self.listing.crop_name} - "
             f"PHP {self.amount}/kg"
         )
+
+class HarvestDisruption(models.Model):
+
+    class Reason(models.TextChoices):
+        EXTREME_WEATHER = (
+            "EXTREME_WEATHER",
+            "Extreme weather"
+        )
+        PEST_INFESTATION = (
+            "PEST_INFESTATION",
+            "Pest infestation"
+        )
+        CROP_DISEASE = (
+            "CROP_DISEASE",
+            "Crop disease"
+        )
+        CROP_FAILURE = (
+            "CROP_FAILURE",
+            "Crop failure"
+        )
+        NATURAL_DISASTER = (
+            "NATURAL_DISASTER",
+            "Natural disaster"
+        )
+        OTHER = (
+            "OTHER",
+            "Other"
+        )
+
+    listing = models.OneToOneField(
+        HarvestListing,
+        on_delete=models.PROTECT,
+        related_name="disruption"
+    )
+
+    reported_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="reported_disruptions",
+        limit_choices_to={
+            "role": "COOPERATIVE"
+        }
+    )
+
+    reason = models.CharField(
+        max_length=30,
+        choices=Reason.choices
+    )
+
+    description = models.TextField(
+        max_length=1000
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(
+                    reason__in=[
+                        "EXTREME_WEATHER",
+                        "PEST_INFESTATION",
+                        "CROP_DISEASE",
+                        "CROP_FAILURE",
+                        "NATURAL_DISASTER",
+                        "OTHER"
+                    ]
+                ),
+                name="disruption_valid_reason"
+            ),
+
+            models.CheckConstraint(
+                condition=~models.Q(
+                    description=""
+                ),
+                name="disruption_description_not_empty"
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.listing.crop_name} - "
+            f"{self.get_reason_display()}"
+        )
