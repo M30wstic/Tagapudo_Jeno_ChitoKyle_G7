@@ -59,6 +59,8 @@
                 Awaiting finalization
             {% elif listing.status == "CLOSED" %}
                 Auction finalized
+            {% elif listing.status == "CANCELLED" %}
+                Auction cancelled
             {% else %}
                 Not accepting bids
             {% endif %}
@@ -93,7 +95,50 @@
 
         {% endif %}
 
+        {% if listing.forward_contract %}
+
+            <dt>Forward contract</dt>
+            <dd>#{{ listing.forward_contract.pk }}</dd>
+
+            <dt>Contract status</dt>
+            <dd>{{ listing.forward_contract.get_status_display }}</dd>
+
+        {% endif %}
+
     </dl>
+
+    {% if listing.disruption %}
+
+        <h3>Harvest disruption</h3>
+
+        <dl class="details">
+
+            <dt>Reason</dt>
+            <dd>
+                {{ listing.disruption.get_reason_display }}
+            </dd>
+
+            <dt>Description</dt>
+            <dd>{{ listing.disruption.description }}</dd>
+
+            <dt>Date reported</dt>
+            <dd>
+                {{ listing.disruption.created_at|date:"F d, Y - h:i A" }}
+            </dd>
+
+        </dl>
+
+        <p>
+            This harvest listing has been permanently cancelled
+            due to a reported disruption.
+
+            {% if listing.forward_contract %}
+                The associated forward contract has also
+                been cancelled.
+            {% endif %}
+        </p>
+
+    {% endif %}
 
     {% if listing.status == "OPEN" %}
 
@@ -144,6 +189,47 @@
             </form>
 
         {% endif %}
+
+        {% if not listing.disruption and not listing.forward_contract %}
+
+            <div class="form-actions">
+
+                <a class="btn ghost"
+                   href="{% url 'listings:listing_disruption' listing.pk %}">
+                    Report disruption
+                </a>
+
+            </div>
+
+        {% endif %}
+
+    {% elif listing.status == "CLOSED" %}
+
+        {% if listing.forward_contract.status == "PENDING" and not listing.disruption %}
+
+            <div class="form-actions">
+
+                <a class="btn ghost"
+                   href="{% url 'listings:listing_disruption' listing.pk %}">
+                    Report disruption
+                </a>
+
+            </div>
+
+        {% endif %}
+
+    {% endif %}
+
+    {% if listing.forward_contract %}
+
+        <div class="form-actions">
+
+            <a class="btn"
+               href="{% url 'contracts:contract_detail' listing.forward_contract.pk %}">
+                View forward contract
+            </a>
+
+        </div>
 
     {% endif %}
 

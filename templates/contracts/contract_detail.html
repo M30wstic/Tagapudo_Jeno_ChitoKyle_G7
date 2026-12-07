@@ -53,6 +53,8 @@
         <dd>
             {% if contract.fulfilled_at %}
                 {{ contract.fulfilled_at|date:"F d, Y - g:i A" }}
+            {% elif contract.status == "CANCELLED" %}
+                Not applicable
             {% else %}
                 Not yet fulfilled
             {% endif %}
@@ -84,9 +86,13 @@
 
                     {% csrf_token %}
 
-                    <button class="btn" type="submit">
-                        Mark as fulfilled
-                    </button>
+                    <div class="form-actions">
+
+                        <button class="btn" type="submit">
+                            Mark as fulfilled
+                        </button>
+
+                    </div>
 
                 </form>
 
@@ -97,6 +103,27 @@
                     on or after the expected harvest date:
                     {{ contract.harvest_date|date:"F d, Y" }}.
                 </p>
+
+            {% endif %}
+
+            {% if contract.listing.status == "CLOSED" and not contract.listing.disruption %}
+
+                <h3>Harvest disruption</h3>
+
+                <p>
+                    If an unexpected event prevents the agreed
+                    harvest from being supplied, report a
+                    harvest disruption.
+                </p>
+
+                <div class="form-actions">
+
+                    <a class="btn ghost"
+                       href="{% url 'listings:listing_disruption' contract.listing.pk %}">
+                        Report harvest disruption
+                    </a>
+
+                </div>
 
             {% endif %}
 
@@ -125,6 +152,54 @@
     {% endif %}
 
 </div>
+
+{% if contract.status == "CANCELLED" %}
+
+    {% with disruption=contract.listing.disruption %}
+
+        {% if disruption %}
+
+            <div class="card">
+
+                <h2>Cancellation details</h2>
+
+                <p>
+                    This forward contract was cancelled due
+                    to a reported harvest disruption.
+                </p>
+
+                <dl class="details">
+
+                    <dt>Disruption reason</dt>
+                    <dd>{{ disruption.get_reason_display }}</dd>
+
+                    <dt>Description</dt>
+                    <dd>{{ disruption.description }}</dd>
+
+                    <dt>Reported by</dt>
+                    <dd>
+                        {{ disruption.reported_by.get_full_name|default:disruption.reported_by.username }}
+                    </dd>
+
+                    <dt>Date reported</dt>
+                    <dd>
+                        {{ disruption.created_at|date:"F d, Y - g:i A" }}
+                    </dd>
+
+                </dl>
+
+                <p>
+                    The original contract terms have been
+                    preserved for record-keeping purposes.
+                </p>
+
+            </div>
+
+        {% endif %}
+
+    {% endwith %}
+
+{% endif %}
 
 <a class="btn" href="{% url 'contracts:contract_list' %}">
     Back to contracts

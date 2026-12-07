@@ -15,11 +15,11 @@ from django.views.generic import (
 from django.db.models import Q
 from django.utils import timezone
 
-from .models import HarvestListing, Bid
-from .forms import HarvestListingForm, BidForm
+from .models import HarvestListing, Bid, HarvestDisruption
+from .forms import HarvestListingForm, BidForm, HarvestDisruptionForm
 
 from django.db import transaction
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
 from contracts.models import ForwardContract
@@ -439,3 +439,137 @@ class MyBidsView(BuyerRequiredMixin, ListView):
             )
             .order_by("-created_at")
         )
+
+class HarvestDisruptionCreateView(CooperativeRequiredMixin, View):
+
+    http_method_names = ["get", "post", "head", "options"]
+
+    def can_report(self, listing, contract):
+
+        if HarvestDisruption.objects.filter(
+            listing=listing
+        ).exists():
+            return False
+
+        if listing.status == HarvestListing.Status.OPEN:
+            return contract is None
+
+        if listing.status == HarvestListing.Status.CLOSED:
+            return (
+                contract is not None
+                and contract.status == ForwardContract.Status.PENDING
+            )
+
+        return False
+
+    def get(self, request, pk):
+
+        listing = get_object_or_404(
+            HarvestListing,
+            pk=pk,
+            cooperative=request.user
+        )
+
+        contract = ForwardContract.objects.filter(
+            listing=listing
+        ).first()
+
+        if not self.can_report(listing, contract):
+
+            messages.error(
+                request,
+                "A disruption cannot be reported for this listing."
+            )
+
+            return redirect("listings:listing_list")
+
+        return render(
+            request,
+            "listings/disruption_form.html",
+            {
+                "listing": listing,
+                "contract": contract,
+                "form": HarvestDisruptionForm()
+            }
+        )
+
+    @transaction.atomic
+    def post(self, request, pk):
+
+        listing = get_object_or_404(
+            HarvestListing.objects.select_for_update(),
+            pk=pk,
+            cooperative=request.user
+        )
+
+        contract = (
+            ForwardContract.objects.select_for_update()
+            .filter(listing=listing)
+            .first()
+        )
+
+        if not self.can_report(listing, contract):
+
+            messages.error(
+                request,
+                "A disruption cannot be reported for this listing."
+            )
+
+            return redirect("listings:listing_list")
+
+        form = HarvestDisruptionForm(request.POST)
+
+        if not form.is_valid():
+
+            messages.error(
+                request,
+                "Please correct the errors below."
+            )
+
+            return render(
+                request,
+                "listings/disruption_form.html",
+                {
+                    "listing": listing,
+                    "contract": contract,
+                    "form": form
+                }
+            )
+
+        disruption = form.save(commit=False)
+
+        disruption.listing = listing
+        disruption.reported_by = request.user
+
+        disruption.save()
+
+        listing.status = HarvestListing.Status.CANCELLED
+
+        listing.save(
+            update_fields=["status", "updated_at"]
+        )
+
+        if contract is not None:
+
+            contract.status = ForwardContract.Status.CANCELLED
+
+            contract.save(
+                update_fields=["status", "updated_at"]
+            )
+
+            messages.success(
+                request,
+                f"Harvest disruption reported successfully. "
+                f"The harvest listing and Forward Contract "
+                f"#{contract.pk} have been cancelled."
+            )
+
+        else:
+
+            messages.success(
+                request,
+                "Harvest disruption reported successfully. "
+                "The harvest listing has been cancelled."
+            )
+
+        return redirect("listings:listing_list")

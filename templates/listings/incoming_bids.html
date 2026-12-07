@@ -14,52 +14,97 @@
 
     <h2>{{ listing.crop_name }}</h2>
 
-    <dl class="details">
+    {% with highest=listing.highest_bid contract=listing.forward_contract disruption=listing.disruption %}
 
-        <dt>Projected quantity</dt>
-        <dd>{{ listing.quantity_kg|floatformat:2 }} kg</dd>
+        <dl class="details">
 
-        <dt>Starting bid</dt>
-        <dd>₱{{ listing.starting_bid|floatformat:2 }}/kg</dd>
+            <dt>Projected quantity</dt>
+            <dd>{{ listing.quantity_kg|floatformat:2 }} kg</dd>
 
-        <dt>Current highest bid</dt>
-        <dd>
-            {% with highest=listing.highest_bid %}
-                ₱{{ highest.amount|floatformat:2 }}/kg
-            {% endwith %}
-        </dd>
+            <dt>Starting bid</dt>
+            <dd>₱{{ listing.starting_bid|floatformat:2 }}/kg</dd>
 
-        <dt>Total bids</dt>
-        <dd>{{ listing.bids.count }}</dd>
+            <dt>Current highest bid</dt>
+            <dd>₱{{ highest.amount|floatformat:2 }}/kg</dd>
 
-        <dt>Auction deadline</dt>
-        <dd>
-            {{ listing.auction_deadline|date:"F d, Y - g:i A" }}
-        </dd>
+            <dt>Total bids</dt>
+            <dd>{{ listing.bids.count }}</dd>
 
-        <dt>Status</dt>
-        <dd>{{ listing.get_status_display }}</dd>
+            <dt>Auction deadline</dt>
+            <dd>
+                {{ listing.auction_deadline|date:"F d, Y - g:i A" }}
+            </dd>
 
-        <dt>Auction availability</dt>
-        <dd>
-            {% if listing.is_auction_active %}
-                Accepting bids
-            {% elif listing.can_finalize %}
-                Awaiting finalization
-            {% elif listing.status == "CLOSED" %}
-                Auction finalized
-            {% elif listing.status == "CANCELLED" %}
-                Auction cancelled
-            {% else %}
-                Not accepting bids
+            <dt>Status</dt>
+            <dd>{{ listing.get_status_display }}</dd>
+
+            <dt>Auction availability</dt>
+            <dd>
+                {% if listing.is_auction_active %}
+                    Accepting bids
+                {% elif listing.can_finalize %}
+                    Awaiting finalization
+                {% elif listing.status == "CLOSED" %}
+                    Auction finalized
+                {% elif listing.status == "CANCELLED" %}
+                    Auction cancelled
+                {% else %}
+                    Not accepting bids
+                {% endif %}
+            </dd>
+
+            {% if contract %}
+
+                <dt>Forward contract</dt>
+                <dd>#{{ contract.pk }}</dd>
+
+                <dt>Contract status</dt>
+                <dd>{{ contract.get_status_display }}</dd>
+
             {% endif %}
-        </dd>
 
-    </dl>
+        </dl>
 
-    <h3>Bidding history</h3>
+        {% if listing.status == "CANCELLED" and disruption %}
 
-    {% with highest=listing.highest_bid %}
+            <h3>Harvest disruption</h3>
+
+            <dl class="details">
+
+                <dt>Disruption reason</dt>
+                <dd>{{ disruption.get_reason_display }}</dd>
+
+                <dt>Description</dt>
+                <dd>{{ disruption.description }}</dd>
+
+                <dt>Reported by</dt>
+                <dd>
+                    {{ disruption.reported_by.get_full_name|default:disruption.reported_by.username }}
+                </dd>
+
+                <dt>Date reported</dt>
+                <dd>
+                    {{ disruption.created_at|date:"F d, Y - g:i A" }}
+                </dd>
+
+            </dl>
+
+            <p>
+                This harvest listing has been permanently
+                cancelled due to a reported disruption.
+
+                {% if contract.status == "CANCELLED" %}
+                    The associated forward contract has
+                    also been cancelled.
+                {% endif %}
+
+                All submitted bids have been preserved
+                for record-keeping purposes.
+            </p>
+
+        {% endif %}
+
+        <h3>Bidding history</h3>
 
         {% for bid in listing.bids.all %}
 
@@ -80,9 +125,25 @@
 
                 <dt>Bid status</dt>
                 <dd>
+
                     {% if listing.status == "CANCELLED" %}
-                        Cancelled
+
+                        {% if contract and contract.winning_bid_id == bid.pk %}
+
+                            Winning bid - forward contract cancelled
+
+                        {% elif contract %}
+
+                            Unsuccessful bid - harvest cancelled
+
+                        {% else %}
+
+                            Auction cancelled
+
+                        {% endif %}
+
                     {% elif bid.pk == highest.pk %}
+
                         {% if listing.status == "CLOSED" %}
                             Winning bid
                         {% elif listing.can_finalize %}
@@ -92,11 +153,17 @@
                         {% else %}
                             Highest bid - auction inactive
                         {% endif %}
+
                     {% elif listing.status == "CLOSED" %}
+
                         Unsuccessful bid
+
                     {% else %}
+
                         Outbid
+
                     {% endif %}
+
                 </dd>
 
             </dl>
@@ -107,32 +174,68 @@
 
         {% endfor %}
 
+        {% if listing.can_finalize %}
+
+            <form method="post"
+                  action="{% url 'listings:listing_finalize' listing.pk %}"
+                  onsubmit="return confirm('Are you sure you want to finalize this auction?');">
+
+                {% csrf_token %}
+
+                <div class="form-actions">
+
+                    <button class="btn" type="submit">
+                        Finalize auction
+                    </button>
+
+                </div>
+
+            </form>
+
+        {% endif %}
+
+        {% if not disruption %}
+
+            {% if listing.status == "OPEN" and not contract %}
+
+                <div class="form-actions">
+
+                    <a class="btn ghost"
+                       href="{% url 'listings:listing_disruption' listing.pk %}">
+                        Report disruption
+                    </a>
+
+                </div>
+
+            {% elif listing.status == "CLOSED" and contract.status == "PENDING" %}
+
+                <div class="form-actions">
+
+                    <a class="btn ghost"
+                       href="{% url 'listings:listing_disruption' listing.pk %}">
+                        Report disruption
+                    </a>
+
+                </div>
+
+            {% endif %}
+
+        {% endif %}
+
+        {% if contract %}
+
+            <div class="form-actions">
+
+                <a class="btn"
+                   href="{% url 'contracts:contract_detail' contract.pk %}">
+                    View forward contract
+                </a>
+
+            </div>
+
+        {% endif %}
+
     {% endwith %}
-
-    {% if listing.can_finalize %}
-
-        <form method="post"
-              action="{% url 'listings:listing_finalize' listing.pk %}"
-              onsubmit="return confirm('Are you sure you want to finalize this auction?');">
-
-            {% csrf_token %}
-
-            <button class="btn" type="submit">
-                Finalize auction
-            </button>
-
-        </form>
-
-    {% endif %}
-
-    {% if listing.forward_contract %}
-
-        <a class="btn"
-           href="{% url 'contracts:contract_detail' listing.forward_contract.pk %}">
-            View forward contract
-        </a>
-
-    {% endif %}
 
 </div>
 
