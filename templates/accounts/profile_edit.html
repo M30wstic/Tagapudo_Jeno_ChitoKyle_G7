@@ -1,16 +1,181 @@
 {% extends "app_base.html" %}
-{% block title %}Edit profile · Tagapudo{% endblock %}
+
+{% block title %}Edit Profile | Tagapudo{% endblock %}
+
 {% block content %}
-<header class="page-head"><h1>Edit profile</h1></header>
-<section class="card" style="max-width:600px">
-  <form method="post" enctype="multipart/form-data" novalidate>
+
+<header class="page-head">
+
+    <h1>Edit Profile</h1>
+
+    <p>
+        Update your personal details,
+        organization information, and profile photo.
+    </p>
+
+    <a class="btn ghost" href="{% url 'profile' %}">
+        &larr; Back to my profile
+    </a>
+
+</header>
+
+<form method="post"
+      enctype="multipart/form-data"
+      novalidate
+      class="profile-edit-form">
+
     {% csrf_token %}
+
     {{ form.non_field_errors }}
-    {% for field in form %}{% include "_field.html" %}{% endfor %}
-    <div class="form-actions">
-      <button class="btn" type="submit">Save changes</button>
-      <a class="btn ghost" href="{% url 'profile' %}">Cancel</a>
+
+    <div class="profile-details-grid">
+
+        <!-- Personal information -->
+
+        <section class="card">
+
+            <h2>Personal information</h2>
+
+            <p class="section-description">
+                Keep your identity and contact details up to date.
+            </p>
+
+            <div class="profile-name-grid">
+
+                {% include "_field.html" with field=form.first_name %}
+
+                {% include "_field.html" with field=form.last_name %}
+
+            </div>
+
+            {% include "_field.html" with field=form.email %}
+
+            {% include "_field.html" with field=form.phone %}
+
+            <div class="management-note">
+
+                Your username and account role cannot be
+                changed through this form.
+
+            </div>
+
+        </section>
+
+        <!-- Organization information -->
+
+        <section class="card">
+
+            {% if user.role == "COOPERATIVE" %}
+
+                <h2>Cooperative information</h2>
+
+                <p class="section-description">
+                    Update your farming cooperative's details.
+                </p>
+
+            {% else %}
+
+                <h2>Business information</h2>
+
+                <p class="section-description">
+                    Update your business or organization details.
+                </p>
+
+            {% endif %}
+
+            {% include "_field.html" with field=form.organization %}
+
+            {% include "_field.html" with field=form.address %}
+
+            {% include "_field.html" with field=form.credential_number %}
+
+            <div class="management-note">
+
+                Providing registration credentials is optional.
+
+            </div>
+
+        </section>
+
     </div>
-  </form>
-</section>
+
+    <!-- Profile photo -->
+
+    <section class="card profile-photo-card">
+
+        <h2>Profile photo</h2>
+
+        <p class="section-description">
+            Personalize your account with a profile photo.
+        </p>
+
+        <div class="profile-photo-layout">
+
+            <div class="profile-photo-preview">
+
+                {% if user.profile_photo %}
+
+                    <img class="avatar"
+                         src="{{ user.profile_photo.url }}"
+                         alt="Current profile photo">
+
+                {% else %}
+
+                    <div class="avatar" aria-hidden="true">
+                        {{ user.get_full_name|default:user.username|slice:":1"|upper }}
+                    </div>
+
+                {% endif %}
+
+                <span>Current profile</span>
+
+            </div>
+
+            <div class="profile-photo-input">
+
+                {% include "_field.html" with field=form.profile_photo %}
+
+                <div class="management-note">
+
+                    Supported formats: JPEG, PNG, and WebP.
+                    Maximum file size: 5 MB.
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- Form actions -->
+
+    <section class="card profile-save-panel">
+
+        <div>
+
+            <h3>Save your changes</h3>
+
+            <p>
+                Review your updated information before saving.
+            </p>
+
+        </div>
+
+        <div class="form-actions">
+
+            <button class="btn" type="submit">
+                Save changes
+            </button>
+
+            <a class="btn ghost" href="{% url 'profile' %}">
+                Cancel
+            </a>
+
+        </div>
+
+    </section>
+
+</form>
+
 {% endblock %}

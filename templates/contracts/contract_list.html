@@ -4,83 +4,249 @@
 
 {% block content %}
 
-<h1>{{ page_title }}</h1>
+<header class="page-head">
 
-<p>{{ page_description }}</p>
-
-{% for contract in contracts %}
-
-<div class="card">
-
-    <h2>{{ contract.crop_name }}</h2>
-
-    <dl class="details">
-
-        <dt>Contract ID</dt>
-        <dd>#{{ contract.pk }}</dd>
-
-        {% if request.user.role == "COOPERATIVE" %}
-
-            <dt>Buyer</dt>
-            <dd>
-                {{ contract.buyer.get_full_name|default:contract.buyer.username }}
-            </dd>
-
-        {% else %}
-
-            <dt>Farming cooperative</dt>
-            <dd>
-                {{ contract.cooperative.organization|default:contract.cooperative.username }}
-            </dd>
-
-        {% endif %}
-
-        <dt>Agreed quantity</dt>
-        <dd>{{ contract.quantity_kg|floatformat:2 }} kg</dd>
-
-        <dt>Agreed price</dt>
-        <dd>₱{{ contract.price_per_kg|floatformat:2 }}/kg</dd>
-
-        <dt>Total contract value</dt>
-        <dd>
-            <strong>
-                ₱{{ contract.total_value|floatformat:"2g" }}
-            </strong>
-        </dd>
-
-        <dt>Expected harvest date</dt>
-        <dd>{{ contract.harvest_date|date:"F d, Y" }}</dd>
-
-        <dt>Status</dt>
-        <dd>{{ contract.get_status_display }}</dd>
-
-    </dl>
-
-    <a class="btn"
-       href="{% url 'contracts:contract_detail' contract.pk %}">
-        View contract
-    </a>
-
-</div>
-
-{% empty %}
-
-<div class="card">
-    <h2>No contracts yet</h2>
+    <h1>{{ page_title }}</h1>
 
     {% if request.user.role == "COOPERATIVE" %}
-        <p>
-            Forward contracts will appear here after
-            you finalize auctions with winning bids.
-        </p>
-    {% else %}
-        <p>
-            Your purchases will appear here when
-            an auction you have won is finalized.
-        </p>
-    {% endif %}
-</div>
 
-{% endfor %}
+        <p>
+            Manage agreements with winning buyers,
+            track fulfillment, and review contract outcomes.
+        </p>
+
+    {% else %}
+
+        <p>
+            Manage and track your forward contracts
+            with farming cooperatives.
+        </p>
+
+    {% endif %}
+
+</header>
+
+<div class="management-grid">
+
+    {% for contract in contracts %}
+
+    <article class="card management-card contract-card">
+
+        <!-- Contract header -->
+
+        <div class="listing-header">
+
+            <div>
+                <h2>{{ contract.crop_name }}</h2>
+
+                <p class="listing-seller">
+                    Forward contract #{{ contract.pk }}
+                </p>
+            </div>
+
+            <span class="status-badge status-{{ contract.status|lower }}">
+                {{ contract.get_status_display }}
+            </span>
+
+        </div>
+
+        <!-- Total contract value -->
+
+        <div class="price-panel">
+
+            <span class="price-label">
+                Total contract value
+            </span>
+
+            <div class="price-value">
+                ₱{{ contract.total_value|floatformat:"2g" }}
+            </div>
+
+            <span class="price-secondary">
+                Agreed harvest quantity × price per kilogram
+            </span>
+
+        </div>
+
+        <!-- Contract statistics -->
+
+        <div class="transaction-overview">
+
+            <div class="transaction-stat">
+
+                <span class="price-label">
+                    Agreed quantity
+                </span>
+
+                <div class="price-value">
+                    {{ contract.quantity_kg|floatformat:"2g" }}
+                    <small>kg</small>
+                </div>
+
+            </div>
+
+            <div class="transaction-stat">
+
+                <span class="price-label">
+                    Agreed price
+                </span>
+
+                <div class="price-value">
+                    ₱{{ contract.price_per_kg|floatformat:2 }}
+                    <small>/ kg</small>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Agreement information -->
+
+        <dl class="details">
+
+            <dt>Contract ID</dt>
+            <dd>#{{ contract.pk }}</dd>
+
+            {% if request.user.role == "COOPERATIVE" %}
+
+                <dt>Buyer</dt>
+
+                <dd>
+                    {{ contract.buyer.get_full_name|default:contract.buyer.username }}
+                </dd>
+
+            {% else %}
+
+                <dt>Farming cooperative</dt>
+
+                <dd>
+                    {{ contract.cooperative.organization|default:contract.cooperative.username }}
+                </dd>
+
+            {% endif %}
+
+            <dt>Expected harvest date</dt>
+
+            <dd>
+                {{ contract.harvest_date|date:"F d, Y" }}
+            </dd>
+
+            <dt>Date created</dt>
+
+            <dd>
+                {{ contract.created_at|date:"F d, Y" }}
+            </dd>
+
+            {% if contract.status == "FULFILLED" %}
+
+                <dt>Date fulfilled</dt>
+
+                <dd>
+                    {{ contract.fulfilled_at|date:"F d, Y - g:i A" }}
+                </dd>
+
+            {% endif %}
+
+        </dl>
+
+        <!-- Contract status information -->
+
+        <div class="detail-section">
+
+            {% if contract.status == "PENDING" %}
+
+                <div class="contract-notice notice-pending">
+
+                    <strong>Awaiting fulfillment</strong>
+
+                    <p>
+                        This agreement remains active
+                        until the cooperative records fulfillment
+                        or reports a harvest disruption.
+                    </p>
+
+                </div>
+
+            {% elif contract.status == "FULFILLED" %}
+
+                <div class="contract-notice notice-fulfilled">
+
+                    <strong>Contract fulfilled</strong>
+
+                    <p>
+                        The farming cooperative has recorded
+                        this agreement as fulfilled.
+                    </p>
+
+                </div>
+
+            {% elif contract.status == "CANCELLED" %}
+
+                <div class="contract-notice notice-cancelled">
+
+                    <strong>Contract cancelled</strong>
+
+                    <p>
+                        This agreement has been cancelled.
+                        Its original terms remain available
+                        for record-keeping purposes.
+                    </p>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+        <!-- Contract actions -->
+
+        <div class="form-actions">
+
+            <a class="btn"
+               href="{% url 'contracts:contract_detail' contract.pk %}">
+                View contract
+            </a>
+
+        </div>
+
+    </article>
+
+    {% empty %}
+
+        <section class="card empty-state">
+
+            <h2>No contracts yet</h2>
+
+            {% if request.user.role == "COOPERATIVE" %}
+
+                <p>
+                    Forward contracts will appear here after
+                    you finalize auctions with winning bids.
+                </p>
+
+                <a class="btn ghost"
+                   href="{% url 'listings:listing_list' %}">
+                    View my harvest listings
+                </a>
+
+            {% else %}
+
+                <p>
+                    Your purchases will appear here when
+                    an auction you have won is finalized.
+                </p>
+
+                <a class="btn ghost"
+                   href="{% url 'listings:marketplace' %}">
+                    Browse harvests
+                </a>
+
+            {% endif %}
+
+        </section>
+
+    {% endfor %}
+
+</div>
 
 {% endblock %}

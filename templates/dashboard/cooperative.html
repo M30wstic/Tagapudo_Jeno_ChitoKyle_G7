@@ -1,42 +1,186 @@
 {% extends "app_base.html" %}
-{% block title %}Dashboard · Tagapudo{% endblock %}
-{% block content %}
-<header class="page-head">
-  <h1>Good day, {{ user.first_name|default:user.username }}</h1>
-  <p>Pool your members' harvests into lots and let buyers bid on them before anything spoils.</p>
-</header>
-{% if not user.phone or not user.organization %}
-<div class="notice">Add your cooperative's name and contact number so buyers can trust who they are bidding on. <a href="{% url 'profile_edit' %}">Complete your profile</a></div>
-{% endif %}
-<section class="card">
-  <h2>How selling works on Tagapudo</h2>
-  <ol class="steps">
-    <li><strong>Pool member harvests</strong><span>Combine your members' crops into a single lot with a harvest date.</span></li>
-    <li><strong>Buyers bid openly</strong><span>Competing bids lift the price instead of leaving you guessing.</span></li>
-    <li><strong>Accept and dispatch</strong><span>Pick the winning bid and send the lot out while it is fresh.</span></li>
-  </ol>
-</section>
+{% load static %}
 
-<section class="card">
-    <h2>Harvest listing management</h2>
+{% block title %}Dashboard · Tagapudo{% endblock %}
+
+{% block content %}
+
+<!-- Cooperative welcome banner -->
+
+<section class="dashboard-banner">
+
+  <div class="dashboard-banner-content">
+
+    <span class="dashboard-eyebrow">
+      Farming Cooperative Dashboard
+    </span>
+
+    <h1>
+      Good day, {{ user.first_name|default:user.username }}!
+    </h1>
 
     <p>
-        Create and manage your upcoming harvest listings
-        before they become available for bidding.
+      Manage upcoming harvests, receive competitive bids,
+      and secure buyers before harvest.
+    </p>
+
+  </div>
+
+  <div class="dashboard-banner-art">
+
+    <img
+      src="{% static 'images/Farmer.jpg' %}"
+      alt="Farmer harvesting agricultural produce"
+      width="800"
+      height="500"
+    >
+
+  </div>
+
+</section>
+
+<!-- Profile completion reminder -->
+
+{% if not user.phone or not user.organization %}
+
+<div class="notice">
+
+  Add your cooperative's name and contact number
+  to help buyers identify and contact your organization.
+
+  <a href="{% url 'profile_edit' %}">
+    Complete your profile
+  </a>
+
+</div>
+
+{% endif %}
+
+<!-- Dashboard feature cards -->
+
+<div class="dashboard-grid">
+
+  <section class="card">
+
+    <h2>Harvest Listings</h2>
+
+    <p>
+      Create and manage pre-harvest listings, projected
+      quantities, starting prices, and auction deadlines.
     </p>
 
     <div class="form-actions">
 
-        <a class="btn"
-           href="{% url 'listings:listing_create' %}">
-            Create harvest listing
-        </a>
+      <a href="{% url 'listings:listing_create' %}"
+         class="btn">
+        Create listing
+      </a>
 
-        <a class="btn ghost"
-           href="{% url 'listings:listing_list' %}">
-            View my listings
-        </a>
+      <a href="{% url 'listings:listing_list' %}"
+         class="btn ghost">
+        My listings
+      </a>
 
     </div>
+
+  </section>
+
+  <section class="card">
+
+    <h2>Incoming Bids</h2>
+
+    <p>
+      Monitor submitted bids, compare offered prices,
+      and review auction results.
+    </p>
+
+    <div class="form-actions">
+
+      <a href="{% url 'listings:incoming_bids' %}"
+         class="btn">
+        View incoming bids
+      </a>
+
+    </div>
+
+  </section>
+
+  <section class="card">
+
+    <h2>Forward Contracts</h2>
+
+    <p>
+      Manage agreements with winning buyers,
+      track fulfillment, and review contract cancellations.
+    </p>
+
+    <div class="form-actions">
+
+      <a href="{% url 'contracts:contract_list' %}"
+         class="btn">
+        View contracts
+      </a>
+
+    </div>
+
+  </section>
+
+</div>
+
+<!-- Cooperative workflow guide -->
+
+<section class="card" style="margin-top: 1.25rem;">
+
+  <h2>How selling works on Tagapudo</h2>
+
+  <ol class="steps">
+
+    <li>
+
+      <strong>List upcoming harvests</strong>
+
+      <span>
+        Provide crop details, projected quantities,
+        harvest dates, and auction deadlines.
+      </span>
+
+    </li>
+
+    <li>
+
+      <strong>Receive competitive bids</strong>
+
+      <span>
+        Allow urban buyers to submit competing prices
+        before the auction closes.
+      </span>
+
+    </li>
+
+    <li>
+
+      <strong>Finalize the auction</strong>
+
+      <span>
+        After the deadline, finalize the auction to
+        generate a forward contract for the highest bidder.
+      </span>
+
+    </li>
+
+    <li>
+
+      <strong>Manage fulfillment</strong>
+
+      <span>
+        Fulfill contracts when the harvest date arrives
+        or report disruptions when necessary.
+      </span>
+
+    </li>
+
+  </ol>
+
 </section>
+
 {% endblock %}
