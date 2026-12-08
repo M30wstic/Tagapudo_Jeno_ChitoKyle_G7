@@ -1,25 +1,67 @@
 {% extends "base.html" %}
 {% block body %}
+
 <div class="auth">
+
   <section class="auth-pitch">
+
     <a class="logo" href="/">Tagapudo</a>
-    <h1>Sell the harvest before it spoils.</h1>
-    <p>Tagapudo connects farming cooperatives and urban buyers through open bidding, so crops find a fair price and a buyer while they are still fresh.</p>
-    <div class="lot" aria-label="Sample bidding lot">
-      <div class="lot-head"><strong>Tomatoes, grade A</strong><span class="tag">Sample lot</span></div>
-      <dl>
-        <div><dt>Quantity</dt><dd>200 kg</dd></div>
-        <div><dt>Harvested</dt><dd>6 hours ago</dd></div>
-        <div><dt>Highest bid</dt><dd class="top-bid">₱48 / kg</dd></div>
-        <div><dt>Bids so far</dt><dd>7</dd></div>
-      </dl>
-      <div class="fresh-label"><span>Freshness window</span><span>Closes in 3h 20m</span></div>
-      <div class="fresh"><div class="fresh-bar" style="width:70%"></div></div>
+
+    <span class="auth-eyebrow">
+      PRE-HARVEST MARKETPLACE
+    </span>
+
+    <h1>Connect before harvest. Trade with confidence.</h1>
+
+    <p>
+      Tagapudo connects farming cooperatives and urban buyers
+      through competitive bidding and forward contracts,
+      helping secure agricultural transactions before harvest.
+    </p>
+
+    <div class="auth-features">
+
+      <div class="auth-feature">
+        <span class="feature-number">01</span>
+        <div>
+          <strong>Pre-harvest trading</strong>
+          <p>Connect buyers and cooperatives before crops are harvested.</p>
+        </div>
+      </div>
+
+      <div class="auth-feature">
+        <span class="feature-number">02</span>
+        <div>
+          <strong>Competitive bidding</strong>
+          <p>Discover prices through transparent, time-limited auctions.</p>
+        </div>
+      </div>
+
+      <div class="auth-feature">
+        <span class="feature-number">03</span>
+        <div>
+          <strong>Forward contracts</strong>
+          <p>Establish agreements with clear quantities, prices, and harvest dates.</p>
+        </div>
+      </div>
+
+      <div class="auth-feature">
+        <span class="feature-number">04</span>
+        <div>
+          <strong>Harvest disruption reporting</strong>
+          <p>Communicate unexpected crop losses and manage affected agreements.</p>
+        </div>
+      </div>
+
     </div>
+
   </section>
+
   <section class="auth-form">
     {% include "_messages.html" %}
     {% block content %}{% endblock %}
   </section>
+
 </div>
+
 {% endblock %}

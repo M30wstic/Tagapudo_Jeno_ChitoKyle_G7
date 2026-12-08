@@ -1,58 +1,163 @@
 {% extends "app_base.html" %}
-{% block title %}My profile · Tagapudo{% endblock %}
+
+{% block title %}My Profile | Tagapudo{% endblock %}
+
 {% block content %}
-<header class="page-head"><h1>My profile</h1></header>
-<section class="card">
-  <div class="profile-head">
-    {% if user.profile_photo %}
-      <img class="avatar" src="{{ user.profile_photo.url }}" alt="Profile photo of {{ user.username }}">
-    {% else %}
-      <div class="avatar" aria-hidden="true">{{ user.get_full_name|default:user.username|slice:":1"|upper }}</div>
-    {% endif %}
-    <div>
-      <h2>{{ user.get_full_name|default:user.username }}</h2>
-      <span class="role-chip" style="background:var(--plum);color:#fff">{{ user.get_role_display }}</span>
+
+<header class="page-head">
+
+    <h1>My Profile</h1>
+
+    <p>
+        Manage your personal information,
+        organization details, and account profile.
+    </p>
+
+</header>
+
+<!-- Profile identity -->
+
+<section class="card profile-identity">
+
+    <div class="profile-head">
+
+        {% if user.profile_photo %}
+
+            <img class="avatar"
+                 src="{{ user.profile_photo.url }}"
+                 alt="Profile photo of {{ user.username }}">
+
+        {% else %}
+
+            <div class="avatar" aria-hidden="true">
+                {{ user.get_full_name|default:user.username|slice:":1"|upper }}
+            </div>
+
+        {% endif %}
+
+        <div class="profile-identity-info">
+
+            <h2>
+                {{ user.get_full_name|default:user.username }}
+            </h2>
+
+            <p class="profile-username">
+                @{{ user.username }}
+            </p>
+
+            <span class="role-chip profile-role">
+                {{ user.get_role_display }}
+            </span>
+
+            <p class="profile-member">
+                Member since {{ user.date_joined|date:"F d, Y" }}
+            </p>
+
+        </div>
+
     </div>
-  </div>
-    
-<dl class="details">
-    <dt>Username</dt>
-    <dd>{{ user.username }}</dd>
 
-    <dt>Email</dt>
-    <dd>{{ user.email }}</dd>
+    <div class="form-actions">
 
-    <dt>Contact number</dt>
-    <dd>{{ user.phone|default:"Not set" }}</dd>
+        <a class="btn" href="{% url 'profile_edit' %}">
+            Edit profile
+        </a>
 
-    {% if user.role == "COOPERATIVE" %}
+    </div>
 
-        <dt>Cooperative name</dt>
-        <dd>{{ user.organization|default:"Not set" }}</dd>
-
-        <dt>Cooperative address</dt>
-        <dd>{{ user.address|default:"Not set" }}</dd>
-
-        <dt>CDA registration number</dt>
-        <dd>{{ user.credential_number|default:"Not provided" }}</dd>
-
-    {% elif user.role == "BUYER" %}
-
-        <dt>Business name</dt>
-        <dd>{{ user.organization|default:"Not set" }}</dd>
-
-        <dt>Business address</dt>
-        <dd>{{ user.address|default:"Not set" }}</dd>
-
-        <dt>DTI / SEC registration number</dt>
-        <dd>{{ user.credential_number|default:"Not provided" }}</dd>
-
-    {% endif %}
-
-    <dt>Member since</dt>
-    <dd>{{ user.date_joined|date:"F d, Y" }}</dd>
-</dl>
-
-  <div class="form-actions"><a class="btn" href="{% url 'profile_edit' %}">Edit profile</a></div>
 </section>
+
+<div class="profile-details-grid">
+
+    <!-- Personal information -->
+
+    <section class="card">
+
+        <h2>Personal information</h2>
+
+        <p class="section-description">
+            Your registered identity and contact details.
+        </p>
+
+        <dl class="details">
+
+            <dt>Full name</dt>
+            <dd>{{ user.get_full_name|default:"Not set" }}</dd>
+
+            <dt>Username</dt>
+            <dd>{{ user.username }}</dd>
+
+            <dt>Email</dt>
+            <dd>{{ user.email }}</dd>
+
+            <dt>Contact number</dt>
+            <dd>{{ user.phone|default:"Not set" }}</dd>
+
+            <dt>Account role</dt>
+            <dd>{{ user.get_role_display }}</dd>
+
+        </dl>
+
+    </section>
+
+    <!-- Organization information -->
+
+    <section class="card">
+
+        {% if user.role == "COOPERATIVE" %}
+
+            <h2>Cooperative information</h2>
+
+            <p class="section-description">
+                Information about your farming cooperative.
+            </p>
+
+            <dl class="details">
+
+                <dt>Cooperative name</dt>
+                <dd>{{ user.organization|default:"Not set" }}</dd>
+
+                <dt>Cooperative address</dt>
+                <dd>{{ user.address|default:"Not set" }}</dd>
+
+                <dt>CDA registration number</dt>
+                <dd>{{ user.credential_number|default:"Not provided" }}</dd>
+
+            </dl>
+
+        {% elif user.role == "BUYER" %}
+
+            <h2>Business information</h2>
+
+            <p class="section-description">
+                Information about your business or organization.
+            </p>
+
+            <dl class="details">
+
+                <dt>Business name</dt>
+                <dd>{{ user.organization|default:"Not set" }}</dd>
+
+                <dt>Business address</dt>
+                <dd>{{ user.address|default:"Not set" }}</dd>
+
+                <dt>DTI / SEC registration number</dt>
+                <dd>{{ user.credential_number|default:"Not provided" }}</dd>
+
+            </dl>
+
+        {% endif %}
+
+        <div class="management-note">
+
+            Registration credentials are optional.
+            Providing them does not constitute formal
+            verification by Tagapudo.
+
+        </div>
+
+    </section>
+
+</div>
+
 {% endblock %}

@@ -4,205 +4,405 @@
 
 {% block content %}
 
-<h1>Forward Contract #{{ contract.pk }}</h1>
+<header class="page-head">
 
-<p>Review the agreed terms and fulfillment status.</p>
+    <h1>Forward Contract #{{ contract.pk }}</h1>
 
-<div class="card">
+    <p>
+        Review the agreed terms, participating parties,
+        and fulfillment status.
+    </p>
 
-    <h2>{{ contract.crop_name }}</h2>
-
-    <dl class="details">
-
-        <dt>Contract ID</dt>
-        <dd>#{{ contract.pk }}</dd>
-
-        <dt>Farming cooperative</dt>
-        <dd>
-            {{ contract.cooperative.organization|default:contract.cooperative.username }}
-        </dd>
-
-        <dt>Buyer</dt>
-        <dd>
-            {{ contract.buyer.get_full_name|default:contract.buyer.username }}
-        </dd>
-
-        <dt>Agreed quantity</dt>
-        <dd>{{ contract.quantity_kg|floatformat:2 }} kg</dd>
-
-        <dt>Agreed price</dt>
-        <dd>₱{{ contract.price_per_kg|floatformat:2 }}/kg</dd>
-
-        <dt>Total contract value</dt>
-        <dd>
-            <strong>
-                ₱{{ contract.total_value|floatformat:"2g" }}
-            </strong>
-        </dd>
-
-        <dt>Expected harvest date</dt>
-        <dd>{{ contract.harvest_date|date:"F d, Y" }}</dd>
-
-        <dt>Status</dt>
-        <dd>{{ contract.get_status_display }}</dd>
-
-        <dt>Date generated</dt>
-        <dd>{{ contract.created_at|date:"F d, Y - g:i A" }}</dd>
-
-        <dt>Date fulfilled</dt>
-        <dd>
-            {% if contract.fulfilled_at %}
-                {{ contract.fulfilled_at|date:"F d, Y - g:i A" }}
-            {% elif contract.status == "CANCELLED" %}
-                Not applicable
-            {% else %}
-                Not yet fulfilled
-            {% endif %}
-        </dd>
-
-    </dl>
-
-</div>
-
-<div class="card">
-
-    <h2>Contract fulfillment</h2>
-
-    {% if contract.status == "PENDING" %}
+    <a class="btn ghost"
+       href="{% url 'contracts:contract_list' %}">
 
         {% if request.user.role == "COOPERATIVE" %}
+            &larr; Back to contracts
+        {% else %}
+            &larr; Back to purchases
+        {% endif %}
 
-            {% if can_fulfill %}
+    </a>
+
+</header>
+
+<div class="contract-detail-grid">
+
+    <!-- Agreement overview -->
+
+    <section class="card contract-card">
+
+        <div class="listing-header">
+
+            <div>
+                <h2>{{ contract.crop_name }}</h2>
+
+                <p class="listing-seller">
+                    Forward contract #{{ contract.pk }}
+                </p>
+            </div>
+
+            <span class="status-badge status-{{ contract.status|lower }}">
+                {{ contract.get_status_display }}
+            </span>
+
+        </div>
+
+        <!-- Total contract value -->
+
+        <div class="price-panel">
+
+            <span class="price-label">
+                Total contract value
+            </span>
+
+            <div class="price-value">
+                ₱{{ contract.total_value|floatformat:"2g" }}
+            </div>
+
+            <span class="price-secondary">
+                Agreed harvest quantity × price per kilogram
+            </span>
+
+        </div>
+
+        <div class="transaction-overview">
+
+            <div class="transaction-stat">
+
+                <span class="price-label">
+                    Agreed quantity
+                </span>
+
+                <div class="price-value">
+                    {{ contract.quantity_kg|floatformat:"2g" }}
+                    <small>kg</small>
+                </div>
+
+            </div>
+
+            <div class="transaction-stat">
+
+                <span class="price-label">
+                    Agreed price
+                </span>
+
+                <div class="price-value">
+                    ₱{{ contract.price_per_kg|floatformat:2 }}
+                    <small>/ kg</small>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Agreement participants -->
+
+        <div class="detail-section">
+
+            <h3>Contract participants</h3>
+
+            <dl class="details">
+
+                <dt>Farming cooperative</dt>
+
+                <dd>
+                    {{ contract.cooperative.organization|default:contract.cooperative.username }}
+                </dd>
+
+                <dt>Buyer</dt>
+
+                <dd>
+                    {{ contract.buyer.get_full_name|default:contract.buyer.username }}
+                </dd>
+
+            </dl>
+
+        </div>
+
+        <!-- Agreement dates -->
+
+        <div class="detail-section">
+
+            <h3>Agreement information</h3>
+
+            <dl class="details">
+
+                <dt>Contract ID</dt>
+                <dd>#{{ contract.pk }}</dd>
+
+                <dt>Expected harvest date</dt>
+
+                <dd>
+                    {{ contract.harvest_date|date:"F d, Y" }}
+                </dd>
+
+                <dt>Date generated</dt>
+
+                <dd>
+                    {{ contract.created_at|date:"F d, Y - g:i A" }}
+                </dd>
+
+                <dt>Date fulfilled</dt>
+
+                <dd>
+
+                    {% if contract.fulfilled_at %}
+
+                        {{ contract.fulfilled_at|date:"F d, Y - g:i A" }}
+
+                    {% elif contract.status == "CANCELLED" %}
+
+                        Not applicable
+
+                    {% else %}
+
+                        Not yet fulfilled
+
+                    {% endif %}
+
+                </dd>
+
+            </dl>
+
+        </div>
+
+    </section>
+
+    <!-- Contract fulfillment -->
+
+    <section class="card contract-fulfillment">
+
+        <h2>Contract fulfillment</h2>
+
+        {% if contract.status == "PENDING" %}
+
+            <div class="contract-notice notice-pending">
+
+                <strong>Awaiting fulfillment</strong>
 
                 <p>
-                    Mark this contract as fulfilled once the
-                    agreed harvest has been delivered and
-                    the contractual obligations have been met.
+                    This forward contract remains active
+                    and is awaiting fulfillment by the
+                    farming cooperative.
                 </p>
 
-                <form method="post"
-                      action="{% url 'contracts:contract_fulfill' contract.pk %}"
-                      onsubmit="return confirm('Are you sure this contract has been fulfilled? This action cannot be undone.');">
+            </div>
 
-                    {% csrf_token %}
+            {% if request.user.role == "COOPERATIVE" %}
 
-                    <div class="form-actions">
+                <div class="detail-section">
 
-                        <button class="btn" type="submit">
-                            Mark as fulfilled
-                        </button>
+                    <h3>Record fulfillment</h3>
+
+                    {% if can_fulfill %}
+
+                        <p>
+                            Mark this contract as fulfilled once
+                            the agreed harvest has been delivered
+                            and the contractual obligations
+                            have been met.
+                        </p>
+
+                        <form method="post"
+                              action="{% url 'contracts:contract_fulfill' contract.pk %}"
+                              onsubmit="return confirm('Are you sure this contract has been fulfilled? This action cannot be undone.');">
+
+                            {% csrf_token %}
+
+                            <div class="form-actions">
+
+                                <button class="btn" type="submit">
+                                    Mark as fulfilled
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                    {% else %}
+
+                        <div class="management-note">
+
+                            This contract can be marked as
+                            fulfilled on or after the expected
+                            harvest date:
+
+                            <strong>
+                                {{ contract.harvest_date|date:"F d, Y" }}
+                            </strong>.
+
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+                <!-- Harvest disruption action -->
+
+                {% if contract.listing.status == "CLOSED" and not contract.listing.disruption %}
+
+                    <div class="detail-section">
+
+                        <h3>Harvest disruption</h3>
+
+                        <p>
+                            If an unexpected event prevents
+                            the agreed harvest from being
+                            supplied, report a harvest disruption.
+                        </p>
+
+                        <div class="contract-notice notice-cancelled">
+
+                            <strong>Important</strong>
+
+                            <p>
+                                Reporting a harvest disruption
+                                will permanently cancel this
+                                forward contract.
+                            </p>
+
+                        </div>
+
+                        <div class="form-actions">
+
+                            <a class="btn danger-outline"
+                               href="{% url 'listings:listing_disruption' contract.listing.pk %}">
+
+                                Report harvest disruption
+
+                            </a>
+
+                        </div>
 
                     </div>
 
-                </form>
+                {% endif %}
 
             {% else %}
 
-                <p>
-                    This contract can be marked as fulfilled
-                    on or after the expected harvest date:
-                    {{ contract.harvest_date|date:"F d, Y" }}.
-                </p>
+                <div class="detail-section">
 
-            {% endif %}
+                    <h3>Fulfillment confirmation</h3>
 
-            {% if contract.listing.status == "CLOSED" and not contract.listing.disruption %}
+                    <p>
+                        Awaiting fulfillment confirmation
+                        from the farming cooperative.
+                    </p>
 
-                <h3>Harvest disruption</h3>
-
-                <p>
-                    If an unexpected event prevents the agreed
-                    harvest from being supplied, report a
-                    harvest disruption.
-                </p>
-
-                <div class="form-actions">
-
-                    <a class="btn ghost"
-                       href="{% url 'listings:listing_disruption' contract.listing.pk %}">
-                        Report harvest disruption
-                    </a>
+                    <p>
+                        The contract status will be updated
+                        once the cooperative records fulfillment.
+                    </p>
 
                 </div>
 
             {% endif %}
 
-        {% else %}
+        {% elif contract.status == "FULFILLED" %}
 
-            <p>
-                Awaiting fulfillment confirmation from
-                the farming cooperative.
-            </p>
+            <div class="contract-notice notice-fulfilled">
 
-        {% endif %}
-
-    {% elif contract.status == "FULFILLED" %}
-
-        <p>
-            This contract has been successfully fulfilled.
-        </p>
-
-    {% elif contract.status == "CANCELLED" %}
-
-        <p>
-            This contract has been cancelled and
-            can no longer be fulfilled.
-        </p>
-
-    {% endif %}
-
-</div>
-
-{% if contract.status == "CANCELLED" %}
-
-    {% with disruption=contract.listing.disruption %}
-
-        {% if disruption %}
-
-            <div class="card">
-
-                <h2>Cancellation details</h2>
+                <strong>Contract fulfilled</strong>
 
                 <p>
-                    This forward contract was cancelled due
-                    to a reported harvest disruption.
+                    This contract has been successfully fulfilled.
                 </p>
+
+            </div>
+
+            <div class="detail-section">
+
+                <h3>Fulfillment record</h3>
 
                 <dl class="details">
 
-                    <dt>Disruption reason</dt>
-                    <dd>{{ disruption.get_reason_display }}</dd>
+                    <dt>Date fulfilled</dt>
 
-                    <dt>Description</dt>
-                    <dd>{{ disruption.description }}</dd>
-
-                    <dt>Reported by</dt>
                     <dd>
-                        {{ disruption.reported_by.get_full_name|default:disruption.reported_by.username }}
+                        {{ contract.fulfilled_at|date:"F d, Y - g:i A" }}
                     </dd>
 
-                    <dt>Date reported</dt>
+                    <dt>Recorded by</dt>
+
                     <dd>
-                        {{ disruption.created_at|date:"F d, Y - g:i A" }}
+                        {{ contract.cooperative.get_full_name|default:contract.cooperative.username }}
                     </dd>
 
                 </dl>
 
                 <p>
-                    The original contract terms have been
-                    preserved for record-keeping purposes.
+                    The original agreement remains available
+                    for future reference.
                 </p>
 
             </div>
 
+        {% elif contract.status == "CANCELLED" %}
+
+            <div class="contract-notice notice-cancelled">
+
+                <strong>Contract cancelled</strong>
+
+                <p>
+                    This contract has been cancelled
+                    and can no longer be fulfilled.
+                </p>
+
+            </div>
+
+            {% with disruption=contract.listing.disruption %}
+
+                {% if disruption %}
+
+                    <div class="disruption-panel">
+
+                        <h3>Cancellation details</h3>
+
+                        <dl class="details">
+
+                            <dt>Disruption reason</dt>
+
+                            <dd>
+                                {{ disruption.get_reason_display }}
+                            </dd>
+
+                            <dt>Description</dt>
+
+                            <dd>
+                                {{ disruption.description|linebreaksbr }}
+                            </dd>
+
+                            <dt>Reported by</dt>
+
+                            <dd>
+                                {{ disruption.reported_by.get_full_name|default:disruption.reported_by.username }}
+                            </dd>
+
+                            <dt>Date reported</dt>
+
+                            <dd>
+                                {{ disruption.created_at|date:"F d, Y - g:i A" }}
+                            </dd>
+
+                        </dl>
+
+                        <p>
+                            The original contract terms have
+                            been preserved for record-keeping
+                            purposes.
+                        </p>
+
+                    </div>
+
+                {% endif %}
+
+            {% endwith %}
+
         {% endif %}
 
-    {% endwith %}
+    </section>
 
-{% endif %}
-
-<a class="btn" href="{% url 'contracts:contract_list' %}">
-    Back to contracts
-</a>
+</div>
 
 {% endblock %}

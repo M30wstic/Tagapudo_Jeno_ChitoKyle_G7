@@ -4,17 +4,84 @@
 
 {% block content %}
 
-<h1>My bids</h1>
+<header class="page-head">
 
-<p>Track your submitted bids and auction outcomes.</p>
+    <h1>My Bids</h1>
 
-{% for bid in bids %}
+    <p>
+        Track your submitted bids, monitor auction activity,
+        and review bidding outcomes.
+    </p>
 
-<div class="card">
+</header>
 
-    <h2>{{ bid.listing.crop_name }}</h2>
+<div class="management-grid">
+
+    {% for bid in bids %}
 
     {% with highest=bid.listing.highest_bid contract=bid.listing.forward_contract disruption=bid.listing.disruption %}
+
+    <article class="card management-card">
+
+        <!-- Listing header -->
+
+        <div class="listing-header">
+
+            <div>
+                <h2>{{ bid.listing.crop_name }}</h2>
+
+                <p class="listing-seller">
+                    {{ bid.listing.cooperative.organization|default:bid.listing.cooperative.username }}
+                </p>
+            </div>
+
+            <span class="status-badge status-{{ bid.listing.status|lower }}">
+                {{ bid.listing.get_status_display }}
+            </span>
+
+        </div>
+
+        <!-- Bid price comparison -->
+
+        <div class="transaction-overview">
+
+            <div class="price-panel">
+
+                <span class="price-label">
+                    Your bid
+                </span>
+
+                <div class="price-value">
+                    ₱{{ bid.amount|floatformat:2 }}
+                    <small>/ kg</small>
+                </div>
+
+                <span class="price-secondary">
+                    Submitted offer
+                </span>
+
+            </div>
+
+            <div class="transaction-stat">
+
+                <span class="price-label">
+                    Current highest bid
+                </span>
+
+                <div class="price-value">
+                    ₱{{ highest.amount|floatformat:2 }}
+                    <small>/ kg</small>
+                </div>
+
+                <span class="price-secondary">
+                    Highest recorded offer
+                </span>
+
+            </div>
+
+        </div>
+
+        <!-- Harvest information -->
 
         <dl class="details">
 
@@ -28,12 +95,6 @@
                 {{ bid.listing.quantity_kg|floatformat:2 }} kg
             </dd>
 
-            <dt>Your bid</dt>
-            <dd>₱{{ bid.amount|floatformat:2 }}/kg</dd>
-
-            <dt>Current highest bid</dt>
-            <dd>₱{{ highest.amount|floatformat:2 }}/kg</dd>
-
             <dt>Expected harvest date</dt>
             <dd>
                 {{ bid.listing.harvest_date|date:"F d, Y" }}
@@ -41,7 +102,7 @@
 
             <dt>Auction deadline</dt>
             <dd>
-                {{ bid.listing.auction_deadline|date:"F d, Y - g:i A" }}
+                {{ bid.listing.auction_deadline|date:"F d, Y - g:i A"|default:"Not configured" }}
             </dd>
 
             <dt>Date submitted</dt>
@@ -49,161 +110,232 @@
                 {{ bid.created_at|date:"F d, Y - g:i A" }}
             </dd>
 
-            <dt>Auction status</dt>
-            <dd>{{ bid.listing.get_status_display }}</dd>
+        </dl>
 
-            <dt>Bid outcome</dt>
-            <dd>
+        <!-- Bidding outcome -->
+
+        <div class="detail-section">
+
+            <h3>Bid outcome</h3>
+
+            <div class="bid-result">
 
                 {% if bid.listing.status == "CANCELLED" %}
 
                     {% if contract and contract.winning_bid_id == bid.pk and contract.buyer_id == request.user.pk %}
 
-                        Won - forward contract cancelled
+                        <span class="status-badge status-cancelled">
+                            Won - forward contract cancelled
+                        </span>
 
                     {% elif contract %}
 
-                        Unsuccessful bid - harvest cancelled
+                        <span class="status-badge status-cancelled">
+                            Unsuccessful bid - harvest cancelled
+                        </span>
 
                     {% else %}
 
-                        Auction cancelled
+                        <span class="status-badge status-cancelled">
+                            Auction cancelled
+                        </span>
 
                     {% endif %}
 
                 {% elif bid.listing.status == "CLOSED" %}
 
                     {% if bid.pk == highest.pk %}
-                        Won
+
+                        <span class="status-badge status-fulfilled">
+                            Won
+                        </span>
+
                     {% else %}
-                        Unsuccessful bid
+
+                        <span class="status-badge status-closed">
+                            Unsuccessful bid
+                        </span>
+
                     {% endif %}
 
                 {% elif bid.listing.can_finalize %}
 
                     {% if bid.pk == highest.pk %}
-                        Highest bid - awaiting finalization
+
+                        <span class="status-badge status-pending">
+                            Highest bid - awaiting finalization
+                        </span>
+
                     {% else %}
-                        Outbid - awaiting finalization
+
+                        <span class="status-badge status-pending">
+                            Outbid - awaiting finalization
+                        </span>
+
                     {% endif %}
 
                 {% elif bid.listing.is_auction_active %}
 
                     {% if bid.pk == highest.pk %}
-                        Leading
+
+                        <span class="status-badge status-open">
+                            Leading
+                        </span>
+
                     {% else %}
-                        Outbid
+
+                        <span class="status-badge status-closed">
+                            Outbid
+                        </span>
+
                     {% endif %}
 
                 {% else %}
 
-                    Auction inactive
+                    <span class="status-badge status-pending">
+                        Auction inactive
+                    </span>
 
                 {% endif %}
 
-            </dd>
-
-            {% if contract and contract.winning_bid_id == bid.pk and contract.buyer_id == request.user.pk %}
-
-                <dt>Forward contract</dt>
-                <dd>#{{ contract.pk }}</dd>
-
-                <dt>Contract status</dt>
-                <dd>{{ contract.get_status_display }}</dd>
-
-            {% endif %}
-
-        </dl>
-
-        {% if bid.listing.status == "CANCELLED" and disruption %}
-
-            <h3>Harvest disruption</h3>
-
-            <p>
-                The farming cooperative has reported a
-                disruption affecting this harvest.
-            </p>
-
-            <dl class="details">
-
-                <dt>Disruption reason</dt>
-                <dd>{{ disruption.get_reason_display }}</dd>
-
-                <dt>Description</dt>
-                <dd>{{ disruption.description }}</dd>
-
-                <dt>Date reported</dt>
-                <dd>
-                    {{ disruption.created_at|date:"F d, Y - g:i A" }}
-                </dd>
-
-            </dl>
-
-            {% if contract and contract.winning_bid_id == bid.pk and contract.buyer_id == request.user.pk %}
-
-                <p>
-                    Your forward contract has been cancelled
-                    due to the reported harvest disruption.
-                    The original agreement remains available
-                    for record-keeping purposes.
-                </p>
-
-            {% else %}
-
-                <p>
-                    This harvest listing has been cancelled.
-                    Your submitted bid remains available
-                    in your bidding history.
-                </p>
-
-            {% endif %}
-
-        {% endif %}
-
-        {% if bid.listing.is_auction_active %}
-
-            <div class="form-actions">
-
-                <a class="btn"
-                   href="{% url 'listings:listing_detail' bid.listing.pk %}">
-                    View auction
-                </a>
-
             </div>
 
-        {% endif %}
+        </div>
+
+        <!-- Forward contract -->
 
         {% if contract and contract.winning_bid_id == bid.pk and contract.buyer_id == request.user.pk %}
 
-            <div class="form-actions">
+            <div class="detail-section">
 
-                <a class="btn"
-                   href="{% url 'contracts:contract_detail' contract.pk %}">
-                    View forward contract
-                </a>
+                <h3>Forward contract</h3>
+
+                <dl class="details">
+
+                    <dt>Contract ID</dt>
+                    <dd>#{{ contract.pk }}</dd>
+
+                    <dt>Contract status</dt>
+
+                    <dd>
+                        <span class="status-badge status-{{ contract.status|lower }}">
+                            {{ contract.get_status_display }}
+                        </span>
+                    </dd>
+
+                </dl>
 
             </div>
 
         {% endif %}
 
+        <!-- Harvest disruption -->
+
+        {% if bid.listing.status == "CANCELLED" and disruption %}
+
+            <div class="disruption-panel">
+
+                <h3>Harvest disruption</h3>
+
+                <p>
+                    The farming cooperative has reported a
+                    disruption affecting this harvest.
+                </p>
+
+                <dl class="details">
+
+                    <dt>Disruption reason</dt>
+                    <dd>{{ disruption.get_reason_display }}</dd>
+
+                    <dt>Description</dt>
+                    <dd>{{ disruption.description|linebreaksbr }}</dd>
+
+                    <dt>Date reported</dt>
+                    <dd>
+                        {{ disruption.created_at|date:"F d, Y - g:i A" }}
+                    </dd>
+
+                </dl>
+
+                {% if contract and contract.winning_bid_id == bid.pk and contract.buyer_id == request.user.pk %}
+
+                    <p>
+                        Your forward contract has been cancelled
+                        due to the reported harvest disruption.
+                        The original agreement remains available
+                        for record-keeping purposes.
+                    </p>
+
+                {% else %}
+
+                    <p>
+                        This harvest listing has been cancelled.
+                        Your submitted bid remains available
+                        in your bidding history.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+        {% endif %}
+
+        <!-- Available actions -->
+
+        <div class="management-actions">
+
+            {% if bid.listing.is_auction_active %}
+
+                <div class="form-actions">
+
+                    <a class="btn"
+                       href="{% url 'listings:listing_detail' bid.listing.pk %}">
+                        View auction
+                    </a>
+
+                </div>
+
+            {% endif %}
+
+            {% if contract and contract.winning_bid_id == bid.pk and contract.buyer_id == request.user.pk %}
+
+                <div class="form-actions">
+
+                    <a class="btn"
+                       href="{% url 'contracts:contract_detail' contract.pk %}">
+                        View forward contract
+                    </a>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </article>
+
     {% endwith %}
 
+    {% empty %}
+
+        <section class="card empty-state">
+
+            <h2>No bids yet</h2>
+
+            <p>
+                Your submitted bids will appear here.
+                Browse available harvests to get started.
+            </p>
+
+            <a class="btn"
+               href="{% url 'listings:marketplace' %}">
+                Browse harvests
+            </a>
+
+        </section>
+
+    {% endfor %}
+
 </div>
-
-{% empty %}
-
-<div class="card">
-
-    <h2>No bids yet</h2>
-
-    <p>Your submitted bids will appear here.</p>
-
-    <a class="btn" href="{% url 'listings:marketplace' %}">
-        Browse harvests
-    </a>
-
-</div>
-
-{% endfor %}
 
 {% endblock %}
