@@ -4,51 +4,363 @@
 
 {% block content %}
 
-<h1>Harvest Details</h1>
-<p>Review the projected harvest and cooperative information.</p>
+<header class="page-head">
+    <h1>Harvest Details</h1>
+    <p>Review harvest information and participate in competitive bidding.</p>
 
-<div class="card">
-    <h2>{{ listing.crop_name }}</h2>
+    <a href="{% url 'listings:marketplace' %}" class="btn ghost">
+        &larr; Back to Marketplace
+    </a>
+</header>
 
-    <dl class="details">
-        <dt>Farming Cooperative</dt>
-        <dd>
-            {{ listing.cooperative.organization|default:listing.cooperative.username }}
-        </dd>
+<div class="harvest-detail-grid">
 
-        <dt>Location</dt>
-        <dd>
-            {{ listing.cooperative.address|default:"Not provided" }}
-        </dd>
+    <!-- Harvest information -->
 
-        <dt>Available Quantity</dt>
-        <dd>{{ listing.quantity_kg|floatformat:2 }} kg</dd>
+    <section class="card harvest-overview">
 
-        <dt>Expected Harvest Date</dt>
-        <dd>{{ listing.harvest_date|date:"F d, Y" }}</dd>
+        <div class="listing-header">
 
-        <dt>Starting Bid</dt>
-        <dd>₱{{ listing.starting_bid|floatformat:2 }} / kg</dd>
+            <div>
+                <h2>{{ listing.crop_name }}</h2>
 
-        <dt>Status</dt>
-        <dd>{{ listing.get_status_display }}</dd>
+                <p class="listing-seller">
+                    {{ listing.cooperative.organization|default:listing.cooperative.username }}
+                </p>
+            </div>
 
-        <dt>Date Listed</dt>
-        <dd>{{ listing.created_at|date:"F d, Y" }}</dd>
-    </dl>
+            <span class="status-badge status-{{ listing.status|lower }}">
+                {{ listing.get_status_display }}
+            </span>
 
-    <h3>Description</h3>
+        </div>
 
-    <p>
-        {{ listing.description|default:"No description provided."|linebreaksbr }}
-    </p>
+        <dl class="details">
 
-    <div class="form-actions">
-        <a href="{% url 'listings:marketplace' %}"
-           class="btn ghost">
-            Back to Marketplace
-        </a>
-    </div>
+            <dt>Farming Cooperative</dt>
+            <dd>
+                {{ listing.cooperative.organization|default:listing.cooperative.username }}
+            </dd>
+
+            <dt>Location</dt>
+            <dd>
+                {{ listing.cooperative.address|default:"Not provided" }}
+            </dd>
+
+            <dt>Available Quantity</dt>
+            <dd>{{ listing.quantity_kg|floatformat:2 }} kg</dd>
+
+            <dt>Expected Harvest Date</dt>
+            <dd>{{ listing.harvest_date|date:"F d, Y" }}</dd>
+
+            <dt>Auction Deadline</dt>
+            <dd>
+                {{ listing.auction_deadline|date:"F d, Y - h:i A"|default:"Not configured" }}
+            </dd>
+
+            <dt>Date Listed</dt>
+            <dd>{{ listing.created_at|date:"F d, Y" }}</dd>
+
+        </dl>
+
+        <div class="detail-section">
+
+            <h3>Description</h3>
+
+            <p>
+                {{ listing.description|default:"No description provided."|linebreaksbr }}
+            </p>
+
+        </div>
+
+    </section>
+
+    <!-- Auction and bid submission -->
+
+    <section class="card auction-card">
+
+        <div class="listing-header">
+
+            <h2>Auction</h2>
+
+            {% if auction_active %}
+                <span class="status-badge status-open"
+                      id="auction-status">
+                    Accepting bids
+                </span>
+            {% else %}
+                <span class="status-badge status-pending">
+                    Not accepting bids
+                </span>
+            {% endif %}
+
+        </div>
+
+        <div class="price-panel">
+
+            {% if highest_bid %}
+
+                <span class="price-label">
+                    Current highest bid
+                </span>
+
+                <div class="price-value">
+                    ₱{{ highest_bid.amount|floatformat:2 }}
+                    <small>/ kg</small>
+                </div>
+
+                <span class="price-secondary">
+                    Starting bid:
+                    ₱{{ listing.starting_bid|floatformat:2 }}/kg
+                </span>
+
+            {% else %}
+
+                <span class="price-label">
+                    Starting bid
+                </span>
+
+                <div class="price-value">
+                    ₱{{ listing.starting_bid|floatformat:2 }}
+                    <small>/ kg</small>
+                </div>
+
+                <span class="price-secondary">
+                    No bids yet
+                </span>
+
+            {% endif %}
+
+        </div>
+
+        {% if auction_active %}
+
+            <div class="countdown-panel">
+
+                <span class="price-label">
+                    Time remaining
+                </span>
+
+                <h2 id="auction-countdown"
+                    data-deadline="{{ listing.auction_deadline|date:'c' }}">
+                    Calculating...
+                </h2>
+
+            </div>
+
+            <div id="bid-guidance" class="bid-guidance">
+
+                {% if highest_bid %}
+
+                    <p>
+                        Your bid must exceed
+                        <strong>
+                            ₱{{ highest_bid.amount|floatformat:2 }}/kg.
+                        </strong>
+                    </p>
+
+                {% else %}
+
+                    <p>
+                        Minimum starting bid:
+                        <strong>
+                            ₱{{ listing.starting_bid|floatformat:2 }}/kg.
+                        </strong>
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+            <form method="post"
+                  action="{% url 'listings:listing_bid' listing.pk %}"
+                  id="bid-form">
+
+                {% csrf_token %}
+
+                <div class="field">
+                    {{ bid_form.amount.label_tag }}
+                    {{ bid_form.amount }}
+
+                    <small class="bid-help">
+                        Enter your proposed price per kilogram.
+                    </small>
+                </div>
+
+                <div class="form-actions">
+
+                    <button type="submit"
+                            class="btn"
+                            id="submit-bid">
+                        Submit Bid
+                    </button>
+
+                </div>
+
+            </form>
+
+        {% else %}
+
+            <div class="auction-unavailable">
+
+                <strong>Auction unavailable</strong>
+
+                <p>This auction is not currently accepting bids.</p>
+
+                {% if not listing.auction_deadline %}
+
+                    <p>
+                        The cooperative has not configured an
+                        auction deadline for this listing.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
 </div>
+
+<!-- Bidding history -->
+
+<section class="card bidding-history">
+
+    <div class="listing-header">
+
+        <div>
+            <h2>Bidding History</h2>
+            <p class="listing-seller">
+                Review submitted bids for this harvest.
+            </p>
+        </div>
+
+    </div>
+
+    {% for bid in bid_history %}
+
+        <article class="bid-history-item">
+
+            <div class="bidder-info">
+
+                {% if bid.buyer_id == request.user.id %}
+
+                    <strong>You</strong>
+
+                    <span class="status-badge status-open">
+                        Your bid
+                    </span>
+
+                {% else %}
+
+                    <strong>Another buyer</strong>
+
+                {% endif %}
+
+                <span class="bid-date">
+                    {{ bid.created_at|date:"F d, Y - h:i A" }}
+                </span>
+
+            </div>
+
+            <div class="bid-history-price">
+
+                ₱{{ bid.amount|floatformat:2 }}
+
+                <small>/ kg</small>
+
+            </div>
+
+        </article>
+
+    {% empty %}
+
+        <div class="history-empty">
+            <p>No bids have been submitted yet.</p>
+        </div>
+
+    {% endfor %}
+
+</section>
+
+<!-- Auction countdown -->
+
+<script>
+    const countdown = document.getElementById("auction-countdown");
+
+    if (countdown) {
+        const deadline = new Date(
+            countdown.dataset.deadline
+        ).getTime();
+
+        let timer;
+
+        function updateCountdown() {
+            const remaining = deadline - Date.now();
+
+            if (remaining <= 0) {
+                countdown.textContent = "Auction ended";
+
+                const submitButton =
+                    document.getElementById("submit-bid");
+
+                const bidForm =
+                    document.getElementById("bid-form");
+
+                const auctionStatus =
+                    document.getElementById("auction-status");
+
+                const bidGuidance =
+                    document.getElementById("bid-guidance");
+
+                if (submitButton) {
+                    submitButton.disabled = true;
+                }
+
+                if (bidForm) {
+                    bidForm.style.display = "none";
+                }
+
+                if (bidGuidance) {
+                    bidGuidance.style.display = "none";
+                }
+
+                if (auctionStatus) {
+                    auctionStatus.textContent = "Auction ended";
+
+                    auctionStatus.classList.remove("status-open");
+                    auctionStatus.classList.add("status-closed");
+                }
+
+                clearInterval(timer);
+                return;
+            }
+
+            const days = Math.floor(
+                remaining / (1000 * 60 * 60 * 24)
+            );
+
+            const hours = Math.floor(
+                (remaining / (1000 * 60 * 60)) % 24
+            );
+
+            const minutes = Math.floor(
+                (remaining / (1000 * 60)) % 60
+            );
+
+            const seconds = Math.floor(
+                (remaining / 1000) % 60
+            );
+
+            countdown.textContent =
+                `${days}d ${hours}h ${minutes}m ${seconds}s`;
+        }
+
+        timer = setInterval(updateCountdown, 1000);
+        updateCountdown();
+    }
+</script>
 
 {% endblock %}

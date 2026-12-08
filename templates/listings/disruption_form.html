@@ -1,0 +1,215 @@
+{% extends "app_base.html" %}
+
+{% block title %}Report Harvest Disruption | Tagapudo{% endblock %}
+
+{% block content %}
+
+<header class="page-head">
+
+    <h1>Report Harvest Disruption</h1>
+
+    <p>
+        Report an unexpected event that prevents
+        the agreed harvest from being supplied.
+    </p>
+
+    <a class="btn ghost"
+       href="{% url 'listings:listing_list' %}">
+        &larr; Back to my harvest listings
+    </a>
+
+</header>
+
+<div class="disruption-form-grid">
+
+    <!-- Affected harvest overview -->
+
+    <section class="card management-card">
+
+        <div class="listing-header">
+
+            <div>
+                <h2>{{ listing.crop_name }}</h2>
+
+                <p class="listing-seller">
+                    Harvest listing #{{ listing.pk }}
+                </p>
+            </div>
+
+            <span class="status-badge status-{{ listing.status|lower }}">
+                {{ listing.get_status_display }}
+            </span>
+
+        </div>
+
+        <div class="detail-section">
+
+            <h3>Affected harvest</h3>
+
+            <dl class="details">
+
+                <dt>Projected quantity</dt>
+                <dd>{{ listing.quantity_kg|floatformat:2 }} kg</dd>
+
+                <dt>Expected harvest date</dt>
+                <dd>{{ listing.harvest_date|date:"F d, Y" }}</dd>
+
+                <dt>Listing status</dt>
+                <dd>{{ listing.get_status_display }}</dd>
+
+                <dt>Total bids received</dt>
+                <dd>{{ listing.bids.count }}</dd>
+
+            </dl>
+
+        </div>
+
+        <!-- Associated forward contract -->
+
+        {% if contract %}
+
+            <div class="detail-section">
+
+                <div class="listing-header">
+
+                    <h3>Affected forward contract</h3>
+
+                    <span class="status-badge status-{{ contract.status|lower }}">
+                        {{ contract.get_status_display }}
+                    </span>
+
+                </div>
+
+                <div class="price-panel">
+
+                    <span class="price-label">
+                        Total contract value
+                    </span>
+
+                    <div class="price-value">
+                        ₱{{ contract.total_value|floatformat:"2g" }}
+                    </div>
+
+                    <span class="price-secondary">
+                        Agreement affected by the disruption
+                    </span>
+
+                </div>
+
+                <dl class="details">
+
+                    <dt>Contract ID</dt>
+                    <dd>#{{ contract.pk }}</dd>
+
+                    <dt>Buyer</dt>
+
+                    <dd>
+                        {{ contract.buyer.get_full_name|default:contract.buyer.username }}
+                    </dd>
+
+                    <dt>Contract status</dt>
+                    <dd>{{ contract.get_status_display }}</dd>
+
+                </dl>
+
+            </div>
+
+        {% endif %}
+
+        <!-- Consequences -->
+
+        <div class="disruption-panel">
+
+            <h3>Consequences of reporting</h3>
+
+            <ul class="disruption-consequences">
+
+                <li>
+                    The harvest listing will be permanently cancelled.
+                </li>
+
+                <li>
+                    The listing will no longer accept bids.
+                </li>
+
+                {% if contract %}
+
+                    <li>
+                        The associated forward contract
+                        will also be cancelled.
+                    </li>
+
+                {% endif %}
+
+                <li>
+                    Existing trading records will be preserved.
+                </li>
+
+            </ul>
+
+        </div>
+
+    </section>
+
+    <!-- Disruption reporting form -->
+
+    <section class="card disruption-form-card">
+
+        <h2>Disruption details</h2>
+
+        <p class="form-intro">
+            Select the reason for the disruption and provide
+            a description of the circumstances affecting
+            your harvest.
+        </p>
+
+        <form method="post"
+              novalidate
+              onsubmit="return confirm('Reporting this disruption will permanently cancel the affected listing and any pending forward contract. Continue?');">
+
+            {% csrf_token %}
+
+            {{ form.non_field_errors }}
+
+            {% include "_field.html" with field=form.reason %}
+
+            {% include "_field.html" with field=form.description %}
+
+            <div class="contract-notice notice-cancelled">
+
+                <strong>Permanent cancellation</strong>
+
+                <p>
+                    Reporting this disruption permanently
+                    cancels the affected harvest listing.
+
+                    {% if contract %}
+                        The associated forward contract
+                        will also be cancelled.
+                    {% endif %}
+
+                    This action cannot be undone.
+                </p>
+
+            </div>
+
+            <div class="form-actions">
+
+                <button class="btn danger" type="submit">
+                    Report disruption
+                </button>
+
+                <a class="btn ghost"
+                   href="{% url 'listings:listing_list' %}">
+                    Go back
+                </a>
+
+            </div>
+
+        </form>
+
+    </section>
+
+</div>
+
+{% endblock %}

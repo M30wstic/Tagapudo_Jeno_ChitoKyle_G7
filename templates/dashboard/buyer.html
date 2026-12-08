@@ -1,58 +1,181 @@
 {% extends "app_base.html" %}
+{% load static %}
+
 {% block title %}Dashboard · Tagapudo{% endblock %}
+
 {% block content %}
 
-<header class="page-head">
-  <h1>Good day, {{ user.first_name|default:user.username }}</h1>
-  <p>Discover upcoming harvests directly from farming cooperatives and secure produce ahead of harvest.</p>
-</header>
+<!-- Buyer welcome banner -->
+
+<section class="dashboard-banner">
+
+  <div class="dashboard-banner-content">
+
+    <span class="dashboard-eyebrow">
+      Urban Buyer Dashboard
+    </span>
+
+    <h1>
+      Good day, {{ user.first_name|default:user.username }}!
+    </h1>
+
+    <p>
+      Discover upcoming harvests, place competitive bids,
+      and secure produce directly from farming cooperatives.
+    </p>
+
+  </div>
+
+  <div class="dashboard-banner-art">
+
+    <img
+      src="{% static 'images/Buyer.jpg' %}"
+      alt="Urban buyer sourcing agricultural produce"
+      width="800"
+      height="500"
+    >
+
+  </div>
+
+</section>
+
+<!-- Profile completion reminder -->
 
 {% if not user.phone or not user.address %}
+
 <div class="notice">
-  Add your contact number and delivery address so winning bids can be fulfilled quickly.
-  <a href="{% url 'profile_edit' %}">Complete your profile</a>
+
+  Add your contact number and delivery address
+  to help coordinate contract fulfillment.
+
+  <a href="{% url 'profile_edit' %}">
+    Complete your profile
+  </a>
+
 </div>
+
 {% endif %}
 
-<section class="card">
+<!-- Dashboard feature cards -->
+
+<div class="dashboard-grid">
+
+  <section class="card">
+
+    <h2>Harvest Marketplace</h2>
+
+    <p>
+      Explore upcoming harvests, compare prices,
+      and place bids on available crops.
+    </p>
+
+    <div class="form-actions">
+
+      <a href="{% url 'listings:marketplace' %}"
+         class="btn">
+        Browse harvests
+      </a>
+
+    </div>
+
+  </section>
+
+  <section class="card">
+
+    <h2>My Bids</h2>
+
+    <p>
+      Track your submitted bids, auction deadlines,
+      and bidding results.
+    </p>
+
+    <div class="form-actions">
+
+      <a href="{% url 'listings:my_bids' %}"
+         class="btn">
+        View my bids
+      </a>
+
+    </div>
+
+  </section>
+
+  <section class="card">
+
+    <h2>My Purchases</h2>
+
+    <p>
+      Review your forward contracts, agreed prices,
+      harvest dates, and fulfillment status.
+    </p>
+
+    <div class="form-actions">
+
+      <a href="{% url 'contracts:contract_list' %}"
+         class="btn">
+        View purchases
+      </a>
+
+    </div>
+
+  </section>
+
+</div>
+
+<!-- Buyer workflow guide -->
+
+<section class="card" style="margin-top: 1.25rem;">
+
   <h2>How buying works on Tagapudo</h2>
 
   <ol class="steps">
+
     <li>
-      <strong>Browse harvest listings</strong>
-      <span>Discover projected harvests, available quantities, expected harvest dates, and starting prices.</span>
+
+      <strong>Discover upcoming harvests</strong>
+
+      <span>
+        Browse available crops, projected quantities,
+        harvest dates, and starting prices.
+      </span>
+
     </li>
 
     <li>
-      <strong>Place your bid</strong>
-      <span>Submit your proposed price per kilo before the bidding period closes.</span>
+
+      <strong>Place a competitive bid</strong>
+
+      <span>
+        Submit your proposed price per kilogram
+        before the auction deadline.
+      </span>
+
     </li>
 
     <li>
+
       <strong>Secure your harvest</strong>
-      <span>Establish a forward contract upon winning a bid and arrange fulfillment with the cooperative.</span>
+
+      <span>
+        A forward contract is generated for the highest
+        bidder when the cooperative finalizes the auction.
+      </span>
+
     </li>
+
+    <li>
+
+      <strong>Track fulfillment</strong>
+
+      <span>
+        Coordinate with the cooperative
+        and monitor your contract status.
+      </span>
+
+    </li>
+
   </ol>
-</section>
 
-<section class="card">
-  <h2>Harvest Marketplace</h2>
-
-  <p>
-    Browse and search available pre-harvest listings from farming cooperatives.
-    View crop details, projected quantities, expected harvest dates, and starting bids.
-  </p>
-
-  <div class="form-actions">
-    <a href="{% url 'listings:marketplace' %}" class="btn">
-      Browse Harvests
-    </a>
-  </div>
-</section>
-
-<section class="card">
-  <h2>My Bids</h2>
-  <p>Bidding functionality will be available in the next development phase.</p>
 </section>
 
 {% endblock %}

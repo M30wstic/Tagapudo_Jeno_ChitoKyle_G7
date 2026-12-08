@@ -4,78 +4,179 @@
 
 {% block content %}
 
-<h1>Harvest Marketplace</h1>
-<p>Browse available pre-harvest listings from farming cooperatives.</p>
+<header class="page-head">
+    <h1>Harvest Marketplace</h1>
+    <p>Discover upcoming harvests and place competitive bids directly with farming cooperatives.</p>
+</header>
 
-<div class="card">
-    <form method="get">
+<!-- Search bar -->
+
+<section class="card marketplace-search">
+    <form method="get" class="search-form">
+
         <div class="field">
             <label for="search">Search harvests</label>
 
             <input
-                type="text"
+                type="search"
                 id="search"
                 name="q"
                 value="{{ search_query }}"
                 placeholder="Search crops or cooperatives..."
-                style="width: 100%; box-sizing: border-box;"
             >
         </div>
 
         <div class="form-actions">
-            <button type="submit" class="btn">Search</button>
+            <button type="submit" class="btn">
+                Search
+            </button>
 
             <a href="{% url 'listings:marketplace' %}"
-               class="btn ghost">Clear</a>
+               class="btn ghost">
+                Clear
+            </a>
         </div>
+
     </form>
+</section>
+
+<!-- Harvest listings -->
+
+<div class="marketplace-grid">
+
+    {% for listing in listings %}
+
+    <article class="card marketplace-card">
+
+        <div class="listing-header">
+
+            <div>
+                <h2>{{ listing.crop_name }}</h2>
+
+                <p class="listing-seller">
+                    {{ listing.cooperative.organization|default:listing.cooperative.username }}
+                </p>
+            </div>
+
+            {% if listing.is_auction_active %}
+                <span class="status-badge status-open">
+                    Accepting bids
+                </span>
+            {% else %}
+                <span class="status-badge status-pending">
+                    Not accepting bids
+                </span>
+            {% endif %}
+
+        </div>
+
+        <!-- Price information -->
+
+        <div class="price-panel">
+
+            {% with highest=listing.highest_bid %}
+
+                {% if highest %}
+
+                    <span class="price-label">
+                        Current highest bid
+                    </span>
+
+                    <div class="price-value">
+                        ₱{{ highest.amount|floatformat:2 }}
+                        <small>/ kg</small>
+                    </div>
+
+                    <span class="price-secondary">
+                        Starting bid:
+                        ₱{{ listing.starting_bid|floatformat:2 }}/kg
+                    </span>
+
+                {% else %}
+
+                    <span class="price-label">
+                        Starting bid
+                    </span>
+
+                    <div class="price-value">
+                        ₱{{ listing.starting_bid|floatformat:2 }}
+                        <small>/ kg</small>
+                    </div>
+
+                    <span class="price-secondary">
+                        No bids yet
+                    </span>
+
+                {% endif %}
+
+            {% endwith %}
+
+        </div>
+
+        <!-- Listing information -->
+
+        <dl class="details">
+
+            <dt>Available quantity</dt>
+            <dd>{{ listing.quantity_kg|floatformat:2 }} kg</dd>
+
+            <dt>Expected harvest date</dt>
+            <dd>{{ listing.harvest_date|date:"F d, Y" }}</dd>
+
+            <dt>Auction deadline</dt>
+            <dd>
+                {{ listing.auction_deadline|date:"F d, Y - h:i A"|default:"Not configured" }}
+            </dd>
+
+            <dt>Listing status</dt>
+            <dd>{{ listing.get_status_display }}</dd>
+
+        </dl>
+
+        {% if listing.description %}
+            <p class="listing-description">
+                {{ listing.description|truncatewords:25 }}
+            </p>
+        {% endif %}
+
+        <div class="form-actions">
+
+            <a href="{% url 'listings:listing_detail' listing.pk %}"
+               class="btn">
+
+                View Details
+
+            </a>
+
+        </div>
+
+    </article>
+
+    {% empty %}
+
+    <section class="card empty-state">
+
+        {% if search_query %}
+
+            <h2>No matching harvests</h2>
+            <p>Try searching for another crop or cooperative.</p>
+
+            <a href="{% url 'listings:marketplace' %}"
+               class="btn ghost">
+                Clear search
+            </a>
+
+        {% else %}
+
+            <h2>No available harvests</h2>
+            <p>Check back later for new harvest listings.</p>
+
+        {% endif %}
+
+    </section>
+
+    {% endfor %}
+
 </div>
-
-{% for listing in listings %}
-
-<div class="card">
-    <h2>{{ listing.crop_name }}</h2>
-
-    <p>
-        {{ listing.cooperative.organization|default:listing.cooperative.username }}
-    </p>
-
-    <dl class="details">
-        <dt>Available quantity</dt>
-        <dd>{{ listing.quantity_kg|floatformat:2 }} kg</dd>
-
-        <dt>Expected harvest date</dt>
-        <dd>{{ listing.harvest_date|date:"F d, Y" }}</dd>
-
-        <dt>Starting bid</dt>
-        <dd>₱{{ listing.starting_bid|floatformat:2 }} / kg</dd>
-
-        <dt>Status</dt>
-        <dd>{{ listing.get_status_display }}</dd>
-    </dl>
-
-    <p>{{ listing.description|truncatewords:25 }}</p>
-
-    <div class="form-actions">
-        <a href="{% url 'listings:listing_detail' listing.pk %}"
-           class="btn">
-            View Details
-        </a>
-    </div>
-</div>
-
-{% empty %}
-
-<div class="card">
-    {% if search_query %}
-        <h2>No matching harvests</h2>
-        <p>Try searching for another crop or cooperative.</p>
-    {% else %}
-        <h2>No available harvests</h2>
-        <p>Check back later for new harvest listings.</p>
-    {% endif %}
-</div>
-
-{% endfor %}
 
 {% endblock %}

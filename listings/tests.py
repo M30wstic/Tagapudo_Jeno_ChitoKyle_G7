@@ -54,6 +54,9 @@ class HarvestListingTests(TestCase):
             "harvest_date": (
                 timezone.localdate() + timedelta(days=15)
             ).isoformat(),
+            "auction_deadline": (
+                timezone.localtime() + timedelta(days=5)
+            ).strftime("%Y-%m-%dT%H:%M"),
         }
 
     # Authentication and role restrictions

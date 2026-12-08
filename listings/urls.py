@@ -1,4 +1,3 @@
-
 from django.urls import path
 from . import views
 
@@ -27,6 +26,12 @@ urlpatterns = [
         name="listing_delete"
     ),
 
+        path(
+        "<int:pk>/finalize/",
+        views.AuctionFinalizeView.as_view(),
+        name="listing_finalize"
+    ),
+
     # Buyer marketplace
     path(
         "marketplace/",
@@ -37,5 +42,30 @@ urlpatterns = [
         "marketplace/<int:pk>/",
         views.MarketplaceDetailView.as_view(),
         name="listing_detail"
+    ),
+
+    # Buyer bid submission
+    path(
+        "marketplace/<int:pk>/bid/",
+        views.BidCreateView.as_view(),
+        name="listing_bid"
+    ),
+
+    path(
+        "incoming-bids/",
+        views.IncomingBidsView.as_view(),
+        name="incoming_bids"
+    ),
+
+    path(
+        "my-bids/",
+        views.MyBidsView.as_view(),
+        name="my_bids"
+    ),
+
+    path(
+        "<int:pk>/disruption/",
+        views.HarvestDisruptionCreateView.as_view(),
+        name="listing_disruption"
     ),
 ]
